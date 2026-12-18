@@ -2,7 +2,7 @@
 
 [Play Formula Drip](https://katherinebernstein.github.io/formula-drip/)
 
-Two drops race across the left rear passenger window of a car. Frank Vale and Len Moss call the action and break down the decisive play with a yellow telestrator.
+Two raindrops are racing across a car window. We go now to Frank and Len.
 
 [![The Rush Hour Cup matchup against Big Dave](docs/matchup.jpg)](https://katherinebernstein.github.io/formula-drip/)
 
