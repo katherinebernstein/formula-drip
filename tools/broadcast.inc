@@ -47,7 +47,7 @@ body:is([data-state=done],[data-state=paused]) #away{height:40px}
 #blade{position:absolute;top:0;bottom:0;width:2.1%;background:linear-gradient(90deg,#d59426,#ffe586 55%,white);transform:skewX(-10deg);box-shadow:-7px 0 #fff,6px 0 #b68d31}
 #openAgain{width:auto;display:flex;gap:9px;padding:0 16px 0 12px;text-transform:uppercase;font:700 12px var(--sport);letter-spacing:1.25px;color:white;border-right:1px solid #415061}
 #openAgain svg{width:18px;height:18px;color:var(--gold)}
-#lower #go{font:800 clamp(17px,2.9cqw,26px) 'Helvetica Neue',Arial,sans-serif;letter-spacing:-.03em;background:#ffd12f;border-left:5px solid #fff;min-width:clamp(168px,29cqw,274px);height:clamp(44px,7.7cqw,74px)}
+#lower #go{font:800 clamp(17px,2.9cqw,26px) 'Helvetica Neue',Arial,sans-serif;letter-spacing:-.03em;background:#ffd12f;min-width:clamp(168px,29cqw,274px);height:clamp(44px,7.7cqw,74px)}
 #lower .row{margin-top:clamp(16px,3cqw,33px)}
 #lower .keys{font:600 clamp(13px,2cqw,17px) 'Helvetica Neue',Arial,sans-serif}
 #lower kbd{color:#101e2c;border:none;background:#f1f5fa;line-height:31px}
