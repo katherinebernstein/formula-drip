@@ -25,9 +25,21 @@ const url=process.argv[2]||'http://127.0.0.1:8057/';
   });
   await page.waitForFunction(()=>peak()>.01);
   console.log('WebGL, title music and race audio loaded at',page.url());
+  const hint=page.locator('#raceKeys');
+  const keys=hint.locator('kbd');
+  assert.ok(await hint.isHidden());
   await page.evaluate(()=>{reset(1,'44');choose=randomStream(77)});
   await page.click('#go');
   await page.waitForFunction(()=>state==='running'&&elapsed>.5&&audio.voice&&peak()<.0001);
+  assert.ok(await hint.isVisible());
+  assert.deepEqual(await keys.allTextContents(),['↑','↓','Space']);
+  for(const [key,id] of [['ArrowUp','upKey'],['ArrowDown','downKey'],['Space','clingKey']]){
+   const normal=await page.locator('#'+id).evaluate(el=>getComputedStyle(el).color);
+   await page.keyboard.down(key);
+   await page.waitForFunction(([id,normal])=>getComputedStyle($(id)).color!==normal,[id,normal]);
+   await page.keyboard.up(key);
+   await page.waitForFunction(([id,normal])=>getComputedStyle($(id)).color===normal,[id,normal]);
+  }
   await page.evaluate(()=>{
    while(state==='running'){
     if(t>=course.stop&&t<course.restart)pressed.add('cling');else pressed.clear();
@@ -36,13 +48,21 @@ const url=process.argv[2]||'http://127.0.0.1:8057/';
    draw()
   });
   await page.waitForFunction(()=>cupBroadcast.reviewing&&audio.reviewNodes&&peak()<.0001);
+  assert.ok(await hint.isHidden());
   await page.waitForFunction(()=>$('filmRate').textContent.includes('FREEZE')&&!$('captions').hidden);
   console.log('Replay',await page.evaluate(()=>[cupBroadcast.highlight.kind,$('voice').textContent]));
   await page.waitForFunction(()=>!cupBroadcast.reviewing&&state==='done'&&peak()>.01);
+  assert.ok(await hint.isHidden());
   await page.click('#go');
   await page.waitForFunction(()=>state==='ready'&&peak()>.01);
+  assert.equal(await page.locator('#lower .keys').count(),2);
+  await page.click('#options');await page.click('[data-mode="down"]');
   await page.setViewportSize({width:390,height:844});
   await page.click('#go');await page.waitForFunction(()=>state==='running'&&elapsed>.25);
+  assert.deepEqual(await keys.allTextContents(),['←','→','Space']);
+  await page.click('#options');await page.check('#touch');await page.click('#close');
+  await page.waitForSelector('#pads');
+  assert.ok(await hint.isHidden());
   assert.deepEqual(errors,[]);
   console.log('Finish, slow motion, analysis, outro and a new mobile-sized heat passed');
  }finally{await browser.close()}

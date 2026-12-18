@@ -81,6 +81,27 @@ h1 em{color:var(--gold);font-style:normal}
 kbd{font:700 13px/27px system-ui;padding:0 9px;min-width:31px;height:31px;border-radius:2px;text-align:center;background:#1324355e;border:1px solid #e5f4ff8c;border-bottom-width:3px}
 .keys:first-of-type kbd{font:700 18px/25px system-ui}
 .keys kbd+kbd{margin-left:-4px}
+/* Reuse the opening keycaps in the live toolbar, clear of the racing lines. */
+#raceKeys{display:none;align-items:center;gap:18px;white-space:nowrap;pointer-events:none;padding:0 14px}
+[data-state=running][data-pads=false] #raceKeys{display:flex}
+#raceKeys .keys{gap:7px;margin:0;color:#d4dce4;font:550 13px/1 'Helvetica Neue',Arial,sans-serif}
+#raceKeys kbd{display:grid;place-items:center;height:22px;min-width:22px;padding:0 6px;
+ font:650 11px/1 system-ui;color:#eef3f8;background:#ffffff0c;border:1px solid #ffffff52;border-bottom-width:2px;border-radius:3px}
+#raceKeys .keys:first-child kbd{font-size:15px;padding:0}
+body:has(#low.active) #raceKeys #upKey,body:has(#high.active) #raceKeys #downKey,body:has(#cling.active) #raceKeys #clingKey{color:var(--gold);border-color:var(--gold);background:#ffcf361a}
+@media(min-width:901px){
+ #raceKeys{border-right:1px solid #ffffff30}
+}
+@media(max-width:900px){
+ #raceKeys{position:absolute;right:0;top:calc(100% + 4px);height:33px;padding:0 10px;background:#10151bda;border-radius:2px}
+ #raceKeys .keys{font-size:12px}
+ [data-state=running][data-pads=false] #notice{top:calc(var(--top) + 85px)}
+}
+@media(min-width:561px) and (max-width:620px){
+ #raceKeys{gap:10px;padding:0 6px}
+ #raceKeys .keys{font-size:11px;gap:5px}
+ #raceKeys kbd{height:20px;min-width:20px;padding:0 4px;font-size:10px}
+}
 #reset{border-bottom:1px solid #d2dfeb;font-size:15px;font-weight:650}
 #record{display:block;margin-top:12px;color:#e3ebf2}
 #record:empty{display:none}
@@ -150,9 +171,10 @@ input[type=checkbox]:checked:after{background:#141a20;margin-left:auto}
 }
 @media(max-width:560px){
  #score{width:min(295px,88vw)}.controls{right:4vw;top:calc(var(--top) + 122px)}
+ #raceKeys{position:fixed;top:calc(var(--top) + 83px);left:var(--side);width:min(295px,88vw);justify-content:center}
  #rivalName{font-size:13px;letter-spacing:.2px}
  .route{flex-wrap:wrap}#courseName{min-width:0;flex:1}
- #notice{top:calc(var(--top) + 166px)}
+ #notice,[data-state=running][data-pads=false] #notice{top:calc(var(--top) + 166px)}
  body:has(dialog[open]) #lower{visibility:hidden}
  .panel{padding-inline:16px}
  .shade{background:linear-gradient(0deg,#020f1cf0,#05152696 23%,transparent 47%)}
@@ -184,6 +206,7 @@ input[type=checkbox]:checked:after{background:#141a20;margin-left:auto}
  <div id="scout"></div>
 </section>
 <div class="controls">
+ <div id="raceKeys" role="group" aria-label="Race controls"></div>
  <button class="icon" id="pause" title="Pause (P)" aria-label="Pause race"><svg viewBox="0 0 24 24" stroke-width="4"><path d="M8 5v14M16 5v14" style="stroke-width:4"/></svg></button>
  <button class="icon" id="sound" aria-label="Sound" aria-pressed="true" title="Mute (M)"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="on" d="M16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14"/><path class="off" d="m16 10 5 5m0-5-5 5"/></svg></button>
  <button class="icon" id="options" aria-label="Race settings" title="Race settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M3 7h3m4 0h11M3 17h11m4 0h3"/><circle cx="8" cy="7" r="2.5"/><circle cx="16" cy="17" r="2.5"/></svg></button>
@@ -198,7 +221,7 @@ input[type=checkbox]:checked:after{background:#141a20;margin-left:auto}
   <button id="go" disabled>Loading…</button>
   <button id="reset">Reset</button>
   <div class="keys"><kbd id="upKey">↑</kbd><kbd id="downKey">↓</kbd> Steer</div>
-  <div class="keys"><kbd>Space</kbd> Hold to cling</div>
+  <div class="keys"><kbd id="clingKey">Space</kbd> Hold to cling</div>
  </div>
  <small id="record"></small>
 </section>
@@ -241,6 +264,7 @@ input[type=checkbox]:checked:after{background:#141a20;margin-left:auto}
 'use strict';
 window.raceTV={
  init(){
+  this.keys=document.querySelectorAll('#lower .keys');
   const settings=$('settings'),screen=$('fullscreen'),root=document.documentElement;
   const isFull=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
   const reflect=()=>{
@@ -358,6 +382,8 @@ window.raceTV={
  update(action=''){
   if(document.body.dataset.state!==state){
    document.body.dataset.state=state;
+   const keyRow=state==='running'?$('raceKeys'):document.querySelector('#lower .row');
+   keyRow.append(...this.keys);
    $('feed').textContent={running:'Live',paused:'Hold',done:'Final',ready:'Grid'}[state];
    if(state==='ready')$('headline').innerHTML='Raindrop <em>Racing</em>';
    if(state==='paused'){
