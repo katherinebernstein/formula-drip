@@ -1,4 +1,4 @@
-// Offline trailer using the actual WebGL renderer, RRN animations and audio.
+// Offline trailer using the actual WebGL renderer, FDN animations and audio.
 // Select one reproducible Big Dave race, then cut a quiet stretch mid-race.
 const {chromium}=require('playwright'),{pathToFileURL}=require('node:url');
 const {execFileSync}=require('node:child_process'),fs=require('fs');
@@ -10,7 +10,7 @@ fs.mkdirSync(dir,{recursive:true});
   const p=await b.newPage({viewport:{width:1920,height:1080},deviceScaleFactor:1});
   await p.context().setOffline(true);p.on('pageerror',e=>console.log('page',e.message.slice(0,180)));
   await p.addInitScript(()=>{window.requestAnimationFrame=()=>0});
-  await p.goto(pathToFileURL('output/Raindrop Racing.html').href);
+  await p.goto(pathToFileURL('output/Formula Drip.html').href);
   await p.waitForFunction(()=>loaded&&window.cupBroadcast,null,{polling:50,timeout:8000});
   await p.evaluate(async()=>{
    const c=new OfflineAudioContext(2,Math.round(48*44100),44100),m=new RaceAudio(c,()=>elapsed+4.5);

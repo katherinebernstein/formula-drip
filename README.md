@@ -1,10 +1,10 @@
-# Raindrop Racing
+# Formula Drip
 
-[Play the Rush Hour Cup](https://katherinebernstein.github.io/raindrop-racing/)
+[Play Formula Drip](https://katherinebernstein.github.io/formula-drip/)
 
 Two drops race across a passenger window. Frank Vale and Len Moss call the action and break down the decisive play with a yellow telestrator.
 
-[![The Rush Hour Cup matchup against Big Dave](docs/matchup.jpg)](https://katherinebernstein.github.io/raindrop-racing/)
+[![The Rush Hour Cup matchup against Big Dave](docs/matchup.jpg)](https://katherinebernstein.github.io/formula-drip/)
 
 ## How to play
 
@@ -33,7 +33,7 @@ The game code and broadcast graphics live in `tools/`. The final music and packe
 python3 tools/build_broadcast.py
 ```
 
-This rebuilds `docs/index.html` and produces a self-contained offline copy at `output/Raindrop Racing.html`. Commit the updated source and site together. GitHub Pages serves `/docs` from `main`. Only files in that folder are published to the game site.
+This rebuilds `docs/index.html` and produces a self-contained offline copy at `output/Formula Drip.html`. Commit the updated source and site together. GitHub Pages serves `/docs` from `main`. Only files in that folder are published to the game site.
 
 ## Browser tests
 

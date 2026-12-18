@@ -7,7 +7,7 @@ const roster=[
  {id:'12',name:'Lower',water:2,scout:'Hugs the sill and makes a late move.',rhythm:2.04}
 ];
 const entry=id=>roster.find(r=>r.id===id);
-// RRN course seeds, strongest first. Based on wins across the same 500
+// FDN course seeds, strongest first. Based on wins across the same 500
 // layouts and three steering styles per entry (tools/rate_rivals.cjs).
 // These describe the matchup. They never change pace, water or the draw.
 function scoutingRank(id,mode){

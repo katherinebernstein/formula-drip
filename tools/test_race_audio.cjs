@@ -6,7 +6,7 @@ const {chromium}=require('playwright'),{pathToFileURL}=require('node:url'),a=req
   let p=await browser.newPage({viewport:{width:1280,height:765}}),errors=[];
   p.on('pageerror',e=>errors.push(e.message));
   p.on('console',m=>{if(m.type()==='warning'&&!m.text().includes('GPU'))console.log(m.text().slice(0,150))});
-  const url=pathToFileURL('output/Raindrop Racing.html').href;
+  const url=pathToFileURL('output/Formula Drip.html').href;
   await p.context().setOffline(true); await p.goto(url);await p.waitForFunction(()=>loaded);
   console.log('ready',await p.evaluate(()=>[Object.keys(audio.buffers).length,$('glass').getBoundingClientRect().height]));
   const fits=()=>p.evaluate(()=>['glass','ink'].every(id=>{

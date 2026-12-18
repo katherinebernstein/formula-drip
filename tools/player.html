@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Raindrop Racing · Rush Hour Cup</title>
+<title>Formula Drip · Rush Hour Cup</title>
 <style>
 *{box-sizing:border-box}
 :root{
@@ -212,12 +212,12 @@ input[type=checkbox]:checked:after{background:#141a20;margin-left:auto}
 </style>
 </head>
 <body data-state="ready">
-<main aria-label="Raindrop Racing">
+<main aria-label="Formula Drip">
 <canvas id="glass" aria-label="Raindrops racing on a passenger window"></canvas>
 <canvas id="ink" aria-hidden="true"></canvas>
 <div class="shade"></div>
 <section id="score" aria-label="Live score">
- <div class="ribbon"><b class="network">RRN</b><b id="feed">GRID</b><div id="car"></div><span id="time"></span><canvas id="clock" width="282" height="54" aria-hidden="true"></canvas></div>
+ <div class="ribbon"><b class="network">FDN</b><b id="feed">GRID</b><div id="car"></div><span id="time"></span><canvas id="clock" width="282" height="54" aria-hidden="true"></canvas></div>
  <div class="drivers" aria-label="Water counts">
   <div id="home" class="team home"><b class="number">08</b><div class="identity">You<span id="status"></span></div><i class="bar"></i><span class="count"><span id="eight">2</span><small>/ 7</small></span></div>
   <div id="away" class="team"><b class="number" id="rivalNumber"></b><div class="identity" id="rivalName"></div><i class="bar"></i><span class="count"><span id="rivalWater"></span><small>/ 7</small></span></div>
@@ -234,7 +234,7 @@ input[type=checkbox]:checked:after{background:#141a20;margin-left:auto}
 <div id="notice" role="status" hidden></div>
 <section id="lower">
  <div class="route">Rush Hour Cup <span id="courseName"></span></div>
- <h1 id="headline">Raindrop <em>Racing</em></h1>
+ <h1 id="headline">Formula <em>Drip</em></h1>
  <p id="explain"></p>
  <div class="row">
   <button id="go" disabled>Loading…</button>
@@ -249,7 +249,7 @@ input[type=checkbox]:checked:after{background:#141a20;margin-left:auto}
 </main>
 <dialog id="settings" aria-labelledby="settings-title">
  <div class="masthead">
-  <b class="network">RRN</b><span>Rush Hour Cup</span>
+  <b class="network">FDN</b><span>Rush Hour Cup</span>
   <canvas id="panelClock" width="282" height="54" aria-hidden="true"></canvas>
   <button id="close" class="icon" aria-label="Close settings"><svg viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
  </div>
@@ -443,7 +443,7 @@ window.raceTV={
    keyRow.append(...this.keys);
    for(const button of this.keyButtons)button.disabled=state!=='running';
    $('feed').textContent={running:'Live',paused:'Hold',done:'Final',ready:'Grid'}[state];
-   if(state==='ready')$('headline').innerHTML='Raindrop <em>Racing</em>';
+   if(state==='ready')$('headline').innerHTML='Formula <em>Drip</em>';
    if(state==='paused'){
     $('headline').textContent='Race paused';
     $('explain').textContent=this.instruction

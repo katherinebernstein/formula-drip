@@ -14,7 +14,7 @@ const {chromium}=require('playwright'),{pathToFileURL}=require('node:url'),asser
   assert.ok(await page.locator('#marquee .cup').isVisible());
   await page.click('#go');
   await page.waitForFunction(()=>state==='running' && elapsed>.15);
-  await page.goto(pathToFileURL('output/Raindrop Racing.html').href);
+  await page.goto(pathToFileURL('output/Formula Drip.html').href);
   await page.waitForFunction(()=>loaded&&window.cupBroadcast);
   await page.waitForFunction(()=>document.querySelector('#marquee .head').style.clipPath==='none');
   assert.ok(await page.locator('#marquee .cup').isVisible());

@@ -6,13 +6,13 @@ import subprocess
 
 root = Path(__file__).resolve().parent.parent
 out = root/'output'
-app = out/'Raindrop Racing.app'
-exe = app/'Contents/MacOS/Raindrop Racing'
+app = out/'Formula Drip.app'
+exe = app/'Contents/MacOS/Formula Drip'
 res = app/'Contents/Resources'
 source = root/'tools/mac'
 res.mkdir(parents=True, exist_ok=True)
 exe.parent.mkdir(exist_ok=True)
-info = dict(CFBundleName='Raindrop Racing', CFBundleExecutable=exe.name,
+info = dict(CFBundleName='Formula Drip', CFBundleExecutable=exe.name,
             CFBundleIdentifier='local.raindropracing.RushHourCup',
             CFBundleShortVersionString='1.0', CFBundleVersion='1',
             CFBundlePackageType='APPL', LSMinimumSystemVersion='13.0',

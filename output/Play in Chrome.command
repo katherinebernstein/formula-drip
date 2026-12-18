@@ -7,16 +7,16 @@ game="$here/../tools/broadcast.html"
 if [[ -f "$game" ]]; then
   game=${game:a}
 else
-  game="$here/Raindrop Racing.html"
+  game="$here/Formula Drip.html"
 fi
-[[ -f "$game" ]] || { print -u2 'Keep this shortcut beside Raindrop Racing.html.'; exit 1; }
+[[ -f "$game" ]] || { print -u2 'Keep this shortcut beside Formula Drip.html.'; exit 1; }
 
 game=${game//\%/%25}
 game=${game//\#/%23}
 game=${game//\?/%3F}
 game=${game// /%20}
 chrome_args=(
-  "--user-data-dir=$HOME/Library/Application Support/Raindrop Racing/Chrome"
+  "--user-data-dir=$HOME/Library/Application Support/Formula Drip/Chrome"
   --no-first-run --no-default-browser-check
   --autoplay-policy=no-user-gesture-required
   "--app=file://$game"

@@ -1,27 +1,29 @@
-// RRN opening, matchup and instant replay. All timing in seconds.
+// FDN opening, matchup and instant replay. All timing in seconds.
 (()=>{
  'use strict';
-  const svgns='http://www.w3.org/2000/svg';
+ const svgns='http://www.w3.org/2000/svg';
  const glyphs={
+  F:[46,'M0 0H46V14H16V29H41V43H16V70H0Z'],
   R:[51,'M0 0H41L51 10V36L43 44H39L52 70H34L22 46H16V70H0ZM16 14V32H32L35 29V17L32 14Z'],
   A:[56,'M0 70L17 0H39L56 70H39L36 55H20L17 70ZM23 42H33L28 15Z'],
   I:[16,'M0 0H16V70H0Z'],
-  N:[52,'M0 70V0H16L37 40V0H52V70H36L15 30V70Z'],
+  M:[64,'M0 70V0H19L32 31L45 0H64V70H48V28L36 56H28L16 28V70Z'],
+  U:[52,'M0 0H16V52L20 56H32L36 52V0H52V59L41 70H11L0 59Z'],
+  L:[44,'M0 0H16V56H44V70H0Z'],
   D:[51,'M0 0H39L51 12V58L39 70H0ZM16 14V56H30L35 51V19L30 14Z'],
   O:[52,'M11 0H41L52 11V59L41 70H11L0 59V11ZM20 14L16 18V52L20 56H32L36 52V18L32 14Z'],
-  P:[49,'M0 0H39L49 10V37L39 47H16V70H0ZM16 14V33H30L33 30V17L30 14Z'],
-  C:[50,'M11 0H39L50 11V25H34V18L30 14H20L16 18V52L20 56H30L34 52V45H50V59L39 70H11L0 59V11Z'],
-  G:[52,'M11 0H41L52 11V23H36V18L32 14H20L16 18V52L20 56H36V43H25V30H52V70H11L0 59V11Z']
+  P:[49,'M0 0H39L49 10V37L39 47H16V70H0ZM16 14V33H30L33 30V17L30 14Z']
  };
  const headline=$('engraved');
  let offset=0,team='silver';
- for(const ch of 'RAINDROP RACING'){
-  if(ch===' '){offset+=15;team='gold';continue}
+ const gameName=$('marquee').getAttribute('aria-label');
+ for(const ch of gameName.toUpperCase()){
+  if(ch===' '){offset+=20;team='gold';continue}
   const [w,d]=glyphs[ch],piece=document.createElementNS(svgns,'path');
   piece.setAttribute('d',d);piece.setAttribute('transform','translate('+offset+' 0)');
   piece.setAttribute('fill','var(--'+team+',currentColor)');
   piece.setAttribute('stroke','var(--edge-'+team+',currentColor)');
-  headline.appendChild(piece);offset+=w+7.75;
+  headline.appendChild(piece);offset+=w+(ch==='L'?4:7.75);
  }
  headline.setAttribute('transform','scale('+(604/(offset-7.75))+' 1)');
  const metal=document.querySelector('.metal-face');
@@ -64,7 +66,7 @@
    rect.setAttribute('width','12.6');rect.setAttribute('height','7.3');
    rect.setAttribute('opacity',j<p.m?1:.17);$('meters').append(rect)
   }
-  art.setAttribute('aria-label','Rush Hour Cup. Raindrop Racing. You start with two. '+opponent.name+', number '+rank+' seed. '+difficulty+' matchup. Starts with '+opponent.water+'. '+notes.textContent)
+  art.setAttribute('aria-label','Rush Hour Cup. '+gameName+'. You start with two. '+opponent.name+', number '+rank+' seed. '+difficulty+' matchup. Starts with '+opponent.water+'. '+notes.textContent)
  }
  let introId,entryAt;
  function openPose(s){

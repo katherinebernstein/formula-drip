@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Raindrop Racing · Rush Hour Cup</title>
+<title>Formula Drip · Rush Hour Cup</title>
 <style>
 *{box-sizing:border-box}
 :root{
@@ -211,7 +211,7 @@ input[type=checkbox]:checked:after{background:#141a20;margin-left:auto}
 }
 </style>
 <style>
-/* RRN championship broadcast */
+/* FDN championship broadcast */
 [data-state=ready] :is(#score,#headline,.route),body:not([data-state=ready]) :is(#marquee,#openAgain),
 body:not([data-state=done]) #watch,body:not([data-replay]) #film,[data-replay] #ink,
 [data-replay] :is(#lower,#score,.controls,.shade){display:none}
@@ -235,7 +235,7 @@ body:not([data-state=done]) #watch,body:not([data-replay]) #film,[data-replay] #
 #marquee .city{font-size:17px}
 #marquee .report{background:#080f18;display:flex;align-items:center;height:5.27cqw;color:#ffda47;
  font:700 1.9cqw/1 'Helvetica Neue',Arial,sans-serif;letter-spacing:.14cqw}
-.report .rrn{color:#ffda47;font:900 italic 3.3cqw/1 'Arial Black','Helvetica Neue',Arial,sans-serif;
+.report .fdn{color:#ffda47;font:900 italic 3.3cqw/1 'Arial Black','Helvetica Neue',Arial,sans-serif;
  letter-spacing:-.17cqw;margin:0 2cqw;text-align:center}
 .report .scouting{border-left:1px solid #59646f;padding-left:1.85cqw;line-height:2.8cqw}
 .report .notes{color:white;letter-spacing:0;font:500 2.1cqw/1.2 'Helvetica Neue',Arial,sans-serif;margin:0 1.55cqw}
@@ -247,7 +247,7 @@ body:not([data-state=done]) #watch,body:not([data-replay]) #film,[data-replay] #
 #marquee .head{overflow:hidden}
 @container(max-width:480px){
  #marquee .report{height:auto;flex-wrap:wrap;letter-spacing:.75px;font-size:11px}
- .report .rrn{font-size:16px;letter-spacing:-.8px;margin:0 10px}
+ .report .fdn{font-size:16px;letter-spacing:-.8px;margin:0 10px}
  .report .scouting{line-height:16px;padding-left:9px}
  .report .ranking{width:47%;height:26px;letter-spacing:.35px;border-left-width:2px;font-size:clamp(10px,3.3cqw,13px)}
  .ranking .difficulty{font-size:inherit;padding-left:2cqw}
@@ -327,21 +327,23 @@ body[data-replay] #captions{z-index:2;top:calc(var(--top) + 54px);bottom:auto;fo
 </style>
 <meta name="theme-color" content="#101c2c">
 <meta name="description" content="Race a raindrop across a passenger window. Steer through traffic, collect smaller drops and watch the booth break down your finish in slow motion.">
-<meta property="og:title" content="Raindrop Racing · Rush Hour Cup">
-<meta property="og:description" content="Two raindrops. One passenger window. Live commentary and instant replay from the Raindrop Racing Network.">
+<meta property="og:title" content="Formula Drip · Rush Hour Cup">
+<meta property="og:description" content="Two raindrops. One passenger window. Live commentary and instant replay from the Formula Drip Network.">
+<link rel="canonical" href="https://katherinebernstein.github.io/formula-drip/">
+<meta property="og:url" content="https://katherinebernstein.github.io/formula-drip/">
 <meta property="og:type" content="website">
-<meta property="og:image" content="https://katherinebernstein.github.io/raindrop-racing/matchup.jpg">
-<meta property="og:image:alt" content="The Rush Hour Cup matchup on a rain-covered car window">
+<meta property="og:image" content="https://katherinebernstein.github.io/formula-drip/matchup.jpg">
+<meta property="og:image:alt" content="Formula Drip’s Rush Hour Cup matchup on a rain-covered car window">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="./cup.png">
 </head>
 <body data-state="ready">
-<main aria-label="Raindrop Racing">
+<main aria-label="Formula Drip">
 <canvas id="glass" aria-label="Raindrops racing on a passenger window"></canvas>
 <canvas id="ink" aria-hidden="true"></canvas>
 <div class="shade"></div>
 <section id="score" aria-label="Live score">
- <div class="ribbon"><b class="network">RRN</b><b id="feed">GRID</b><div id="car"></div><span id="time"></span><canvas id="clock" width="282" height="54" aria-hidden="true"></canvas></div>
+ <div class="ribbon"><b class="network">FDN</b><b id="feed">GRID</b><div id="car"></div><span id="time"></span><canvas id="clock" width="282" height="54" aria-hidden="true"></canvas></div>
  <div class="drivers" aria-label="Water counts">
   <div id="home" class="team home"><b class="number">08</b><div class="identity">You<span id="status"></span></div><i class="bar"></i><span class="count"><span id="eight">2</span><small>/ 7</small></span></div>
   <div id="away" class="team"><b class="number" id="rivalNumber"></b><div class="identity" id="rivalName"></div><i class="bar"></i><span class="count"><span id="rivalWater"></span><small>/ 7</small></span></div>
@@ -358,7 +360,7 @@ body[data-replay] #captions{z-index:2;top:calc(var(--top) + 54px);bottom:auto;fo
 <div id="notice" role="status" hidden></div>
 <section id="lower">
  <div class="route">Rush Hour Cup <span id="courseName"></span></div>
- <h1 id="headline">Raindrop <em>Racing</em></h1>
+ <h1 id="headline">Formula <em>Drip</em></h1>
  <p id="explain"></p>
  <div class="row">
   <button id="go" disabled>Loading…</button>
@@ -373,7 +375,7 @@ body[data-replay] #captions{z-index:2;top:calc(var(--top) + 54px);bottom:auto;fo
 </main>
 <dialog id="settings" aria-labelledby="settings-title">
  <div class="masthead">
-  <b class="network">RRN</b><span>Rush Hour Cup</span>
+  <b class="network">FDN</b><span>Rush Hour Cup</span>
   <canvas id="panelClock" width="282" height="54" aria-hidden="true"></canvas>
   <button id="close" class="icon" aria-label="Close settings"><svg viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
  </div>
@@ -743,7 +745,7 @@ window.raceTV={
    keyRow.append(...this.keys);
    for(const button of this.keyButtons)button.disabled=state!=='running';
    $('feed').textContent={running:'Live',paused:'Hold',done:'Final',ready:'Grid'}[state];
-   if(state==='ready')$('headline').innerHTML='Raindrop <em>Racing</em>';
+   if(state==='ready')$('headline').innerHTML='Formula <em>Drip</em>';
    if(state==='paused'){
     $('headline').textContent='Race paused';
     $('explain').textContent=this.instruction
@@ -875,7 +877,7 @@ const roster=[
  {id:'12',name:'Lower',water:2,scout:'Hugs the sill and makes a late move.',rhythm:2.04}
 ];
 const entry=id=>roster.find(r=>r.id===id);
-// RRN course seeds, strongest first. Based on wins across the same 500
+// FDN course seeds, strongest first. Based on wins across the same 500
 // layouts and three steering styles per entry (tools/rate_rivals.cjs).
 // These describe the matchup. They never change pace, water or the draw.
 function scoutingRank(id,mode){
@@ -1616,7 +1618,7 @@ reset();requestAnimationFrame(flow);
 initSound();
 </script>
 
-<div id="marquee" role="heading" aria-level="1" aria-label="Raindrop Racing">
+<div id="marquee" role="heading" aria-level="1" aria-label="Formula Drip">
 <div class="take cup">
 <svg viewBox="0 0 740 150" aria-hidden="true">
 <defs>
@@ -1667,7 +1669,7 @@ initSound();
 </div>
 <div class="take head">
 <div class="report" aria-hidden="true">
- <b class="rrn">RRN</b><span class="scouting">SCOUTING</span><span class="notes"></span>
+ <b class="fdn">FDN</b><span class="scouting">SCOUTING</span><span class="notes"></span>
  <div class="ranking"><span class="seed"></span><span class="difficulty"></span></div>
 </div>
 <svg viewBox="0 39 740 140" aria-hidden="true">
@@ -1706,7 +1708,7 @@ initSound();
 <button id="watch" title="Watch replay (R)"><svg viewBox="0 0 24 24"><path d="M4 10a8.5 8.5 0 1 1 .4 6M4 4v6h6"/></svg>Replay</button>
 <section id="film" aria-label="Instant replay">
  <canvas id="reviewFrame"></canvas>
- <div id="filmBar"><b class="network">RRN</b><strong>REPLAY</strong><b id="filmRate"></b><span id="filmTime"></span></div>
+ <div id="filmBar"><b class="network">FDN</b><strong>REPLAY</strong><b id="filmRate"></b><span id="filmTime"></span></div>
  <button id="skipFilm" title="Skip to results (Esc)">Results</button>
  <div id="analysisBar"><span>FILM ROOM</span><b id="ruling"></b></div>
  <i id="progress"></i>
@@ -1714,30 +1716,32 @@ initSound();
 <div id="upNext"><b>INSTANT REPLAY</b><button id="toResult">Skip to results ›</button></div>
 
 <script>
-// RRN opening, matchup and instant replay. All timing in seconds.
+// FDN opening, matchup and instant replay. All timing in seconds.
 (()=>{
  'use strict';
-  const svgns='http://www.w3.org/2000/svg';
+ const svgns='http://www.w3.org/2000/svg';
  const glyphs={
+  F:[46,'M0 0H46V14H16V29H41V43H16V70H0Z'],
   R:[51,'M0 0H41L51 10V36L43 44H39L52 70H34L22 46H16V70H0ZM16 14V32H32L35 29V17L32 14Z'],
   A:[56,'M0 70L17 0H39L56 70H39L36 55H20L17 70ZM23 42H33L28 15Z'],
   I:[16,'M0 0H16V70H0Z'],
-  N:[52,'M0 70V0H16L37 40V0H52V70H36L15 30V70Z'],
+  M:[64,'M0 70V0H19L32 31L45 0H64V70H48V28L36 56H28L16 28V70Z'],
+  U:[52,'M0 0H16V52L20 56H32L36 52V0H52V59L41 70H11L0 59Z'],
+  L:[44,'M0 0H16V56H44V70H0Z'],
   D:[51,'M0 0H39L51 12V58L39 70H0ZM16 14V56H30L35 51V19L30 14Z'],
   O:[52,'M11 0H41L52 11V59L41 70H11L0 59V11ZM20 14L16 18V52L20 56H32L36 52V18L32 14Z'],
-  P:[49,'M0 0H39L49 10V37L39 47H16V70H0ZM16 14V33H30L33 30V17L30 14Z'],
-  C:[50,'M11 0H39L50 11V25H34V18L30 14H20L16 18V52L20 56H30L34 52V45H50V59L39 70H11L0 59V11Z'],
-  G:[52,'M11 0H41L52 11V23H36V18L32 14H20L16 18V52L20 56H36V43H25V30H52V70H11L0 59V11Z']
+  P:[49,'M0 0H39L49 10V37L39 47H16V70H0ZM16 14V33H30L33 30V17L30 14Z']
  };
  const headline=$('engraved');
  let offset=0,team='silver';
- for(const ch of 'RAINDROP RACING'){
-  if(ch===' '){offset+=15;team='gold';continue}
+ const gameName=$('marquee').getAttribute('aria-label');
+ for(const ch of gameName.toUpperCase()){
+  if(ch===' '){offset+=20;team='gold';continue}
   const [w,d]=glyphs[ch],piece=document.createElementNS(svgns,'path');
   piece.setAttribute('d',d);piece.setAttribute('transform','translate('+offset+' 0)');
   piece.setAttribute('fill','var(--'+team+',currentColor)');
   piece.setAttribute('stroke','var(--edge-'+team+',currentColor)');
-  headline.appendChild(piece);offset+=w+7.75;
+  headline.appendChild(piece);offset+=w+(ch==='L'?4:7.75);
  }
  headline.setAttribute('transform','scale('+(604/(offset-7.75))+' 1)');
  const metal=document.querySelector('.metal-face');
@@ -1780,7 +1784,7 @@ initSound();
    rect.setAttribute('width','12.6');rect.setAttribute('height','7.3');
    rect.setAttribute('opacity',j<p.m?1:.17);$('meters').append(rect)
   }
-  art.setAttribute('aria-label','Rush Hour Cup. Raindrop Racing. You start with two. '+opponent.name+', number '+rank+' seed. '+difficulty+' matchup. Starts with '+opponent.water+'. '+notes.textContent)
+  art.setAttribute('aria-label','Rush Hour Cup. '+gameName+'. You start with two. '+opponent.name+', number '+rank+' seed. '+difficulty+' matchup. Starts with '+opponent.water+'. '+notes.textContent)
  }
  let introId,entryAt;
  function openPose(s){
@@ -2150,11 +2154,11 @@ initSound();
  openTitle()
 })();
 
-// RRN music shares the race's playback clock. Its fader stays independent
+// FDN music shares the race's playback clock. Its fader stays independent
 // of the cabin and booth buses, which shut down after the finish call.
 (()=>{
  'use strict';
- const cues=[{"title": "Championship Sunday", "loop": true, "duration": 32.0, "default": false, "url": "audio/championship-sunday.mp3?v=821b947887b4"}, {"title": "The Comeback", "loop": true, "duration": 32.0, "default": true, "url": "audio/the-comeback.mp3?v=0739a7cd975f"}, {"title": "Sunday Matinee", "loop": true, "duration": 30.0, "default": false, "url": "audio/sunday-matinee.mp3?v=6d142bf295fe"}, {"title": "Under the Lights", "loop": true, "duration": 24.375, "default": false, "url": "audio/under-the-lights.mp3?v=7693f4a66e5e"}, {"title": "Final Score", "loop": false, "duration": 11.78, "default": false, "url": "audio/final-score.mp3?v=df600ecc322d"}];
+ const cues=[{"title": "Championship Sunday", "loop": true, "duration": 32.0, "default": false, "url": "audio/championship-sunday.mp3?v=7204761c0772"}, {"title": "The Comeback", "loop": true, "duration": 32.0, "default": true, "url": "audio/the-comeback.mp3?v=37fd69b57d73"}, {"title": "Sunday Matinee", "loop": true, "duration": 30.0, "default": false, "url": "audio/sunday-matinee.mp3?v=e27c7115f303"}, {"title": "Under the Lights", "loop": true, "duration": 24.375, "default": false, "url": "audio/under-the-lights.mp3?v=5501182e51e4"}, {"title": "Final Score", "loop": false, "duration": 11.78, "default": false, "url": "audio/final-score.mp3?v=9ee87555d977"}];
  const mixer=audio;
  if(!mixer||!cues.length)return;
  const body=document.body,select=$('theme');

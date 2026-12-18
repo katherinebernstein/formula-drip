@@ -1,5 +1,5 @@
 <style>
-/* RRN championship broadcast */
+/* FDN championship broadcast */
 [data-state=ready] :is(#score,#headline,.route),body:not([data-state=ready]) :is(#marquee,#openAgain),
 body:not([data-state=done]) #watch,body:not([data-replay]) #film,[data-replay] #ink,
 [data-replay] :is(#lower,#score,.controls,.shade){display:none}
@@ -23,7 +23,7 @@ body:not([data-state=done]) #watch,body:not([data-replay]) #film,[data-replay] #
 #marquee .city{font-size:17px}
 #marquee .report{background:#080f18;display:flex;align-items:center;height:5.27cqw;color:#ffda47;
  font:700 1.9cqw/1 'Helvetica Neue',Arial,sans-serif;letter-spacing:.14cqw}
-.report .rrn{color:#ffda47;font:900 italic 3.3cqw/1 'Arial Black','Helvetica Neue',Arial,sans-serif;
+.report .fdn{color:#ffda47;font:900 italic 3.3cqw/1 'Arial Black','Helvetica Neue',Arial,sans-serif;
  letter-spacing:-.17cqw;margin:0 2cqw;text-align:center}
 .report .scouting{border-left:1px solid #59646f;padding-left:1.85cqw;line-height:2.8cqw}
 .report .notes{color:white;letter-spacing:0;font:500 2.1cqw/1.2 'Helvetica Neue',Arial,sans-serif;margin:0 1.55cqw}
@@ -35,7 +35,7 @@ body:not([data-state=done]) #watch,body:not([data-replay]) #film,[data-replay] #
 #marquee .head{overflow:hidden}
 @container(max-width:480px){
  #marquee .report{height:auto;flex-wrap:wrap;letter-spacing:.75px;font-size:11px}
- .report .rrn{font-size:16px;letter-spacing:-.8px;margin:0 10px}
+ .report .fdn{font-size:16px;letter-spacing:-.8px;margin:0 10px}
  .report .scouting{line-height:16px;padding-left:9px}
  .report .ranking{width:47%;height:26px;letter-spacing:.35px;border-left-width:2px;font-size:clamp(10px,3.3cqw,13px)}
  .ranking .difficulty{font-size:inherit;padding-left:2cqw}
@@ -113,7 +113,7 @@ body[data-replay] #captions{z-index:2;top:calc(var(--top) + 54px);bottom:auto;fo
  #analysisBar span{font-size:11px}
 }
 </style>
-<div id="marquee" role="heading" aria-level="1" aria-label="Raindrop Racing">
+<div id="marquee" role="heading" aria-level="1" aria-label="Formula Drip">
 <div class="take cup">
 <svg viewBox="0 0 740 150" aria-hidden="true">
 <defs>
@@ -164,7 +164,7 @@ body[data-replay] #captions{z-index:2;top:calc(var(--top) + 54px);bottom:auto;fo
 </div>
 <div class="take head">
 <div class="report" aria-hidden="true">
- <b class="rrn">RRN</b><span class="scouting">SCOUTING</span><span class="notes"></span>
+ <b class="fdn">FDN</b><span class="scouting">SCOUTING</span><span class="notes"></span>
  <div class="ranking"><span class="seed"></span><span class="difficulty"></span></div>
 </div>
 <svg viewBox="0 39 740 140" aria-hidden="true">
@@ -203,7 +203,7 @@ body[data-replay] #captions{z-index:2;top:calc(var(--top) + 54px);bottom:auto;fo
 <button id="watch" title="Watch replay (R)"><svg viewBox="0 0 24 24"><path d="M4 10a8.5 8.5 0 1 1 .4 6M4 4v6h6"/></svg>Replay</button>
 <section id="film" aria-label="Instant replay">
  <canvas id="reviewFrame"></canvas>
- <div id="filmBar"><b class="network">RRN</b><strong>REPLAY</strong><b id="filmRate"></b><span id="filmTime"></span></div>
+ <div id="filmBar"><b class="network">FDN</b><strong>REPLAY</strong><b id="filmRate"></b><span id="filmTime"></span></div>
  <button id="skipFilm" title="Skip to results (Esc)">Results</button>
  <div id="analysisBar"><span>FILM ROOM</span><b id="ruling"></b></div>
  <i id="progress"></i>

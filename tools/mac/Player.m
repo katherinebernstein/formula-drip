@@ -55,7 +55,7 @@
     self.window=[[NSWindow alloc] initWithContentRect:frame styleMask:
         NSWindowStyleMaskTitled|NSWindowStyleMaskClosable|NSWindowStyleMaskMiniaturizable|NSWindowStyleMaskResizable
         backing:NSBackingStoreBuffered defer:NO];
-    self.window.title=@"Raindrop Racing";
+    self.window.title=@"Formula Drip";
     self.window.releasedWhenClosed=NO;
     self.window.contentMinSize=NSMakeSize(660,420);
     self.window.collectionBehavior=NSWindowCollectionBehaviorFullScreenPrimary;
@@ -65,10 +65,10 @@
     self.window.contentView=self.game;
     [self.window center];
     NSMenu *bar=[NSMenu new];
-    NSMenuItem *app=[bar addItemWithTitle:@"Raindrop Racing" action:nil keyEquivalent:@""];
-    app.submenu=[[NSMenu alloc] initWithTitle:@"Raindrop Racing"];
-    [app.submenu addItemWithTitle:@"Hide Raindrop Racing" action:@selector(hide:) keyEquivalent:@"h"];
-    [app.submenu addItemWithTitle:@"Quit Raindrop Racing" action:@selector(terminate:) keyEquivalent:@"q"];
+    NSMenuItem *app=[bar addItemWithTitle:@"Formula Drip" action:nil keyEquivalent:@""];
+    app.submenu=[[NSMenu alloc] initWithTitle:@"Formula Drip"];
+    [app.submenu addItemWithTitle:@"Hide Formula Drip" action:@selector(hide:) keyEquivalent:@"h"];
+    [app.submenu addItemWithTitle:@"Quit Formula Drip" action:@selector(terminate:) keyEquivalent:@"q"];
     NSMenuItem *menu=[bar addItemWithTitle:@"Window" action:nil keyEquivalent:@""];
     menu.submenu=[[NSMenu alloc] initWithTitle:@"Window"];
     [menu.submenu addItemWithTitle:@"Minimize" action:@selector(performMiniaturize:) keyEquivalent:@"m"];

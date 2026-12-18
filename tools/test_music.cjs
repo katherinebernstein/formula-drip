@@ -6,7 +6,7 @@ async function checkShortcut(){
  const url=pathToFileURL('tools/broadcast.html').href;
  assert.ok(args.includes('--app='+url));
  // Substitute a fresh temporary profile so testing cannot touch saved settings.
- assert.equal(args.shift(),'--user-data-dir='+process.env.HOME+'/Library/Application Support/Raindrop Racing/Chrome');
+ assert.equal(args.shift(),'--user-data-dir='+process.env.HOME+'/Library/Application Support/Formula Drip/Chrome');
  const context=await chromium.launchPersistentContext('',{channel:'chrome',offline:true,
   ignoreDefaultArgs:['about:blank'],args:[...args,'--enable-unsafe-swiftshader']});
  try{
@@ -44,7 +44,7 @@ async function check(allow){
   const heard=()=>p.waitForFunction(()=>musicPeak()>.01);
   const quiet=async()=>{await p.waitForTimeout(325);assert.ok(await p.evaluate(()=>musicPeak()<.0001))};
   const playing=()=>p.waitForSelector('#sound[data-playing="The Comeback"]');
-  await p.goto(pathToFileURL(allow?'output/Raindrop Racing.html':'tools/broadcast.html').href);
+  await p.goto(pathToFileURL(allow?'output/Formula Drip.html':'tools/broadcast.html').href);
   await ready();
   if(!allow){
    await p.waitForTimeout(450);

@@ -1,8 +1,8 @@
-// RRN music shares the race's playback clock. Its fader stays independent
+// FDN music shares the race's playback clock. Its fader stays independent
 // of the cabin and booth buses, which shut down after the finish call.
 (()=>{
  'use strict';
- const cues=/* RRN_MUSIC */[];
+ const cues=/* FDN_MUSIC */[];
  const mixer=audio;
  if(!mixer||!cues.length)return;
  const body=document.body,select=$('theme');
