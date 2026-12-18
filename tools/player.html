@@ -16,9 +16,8 @@
 body,main,canvas,.shade{position:fixed;inset:0;width:100%;height:100%;margin:0;overflow:hidden}
 body{user-select:none;-webkit-user-select:none;overscroll-behavior:none;touch-action:none}
 canvas{display:block;pointer-events:none}
-#trim{transition:opacity .18s}
-[data-macro] #trim,[data-replay] #trim{opacity:0}
-@media(prefers-reduced-motion:reduce){#trim{transition:none}}
+#trim{transform-origin:0 0}
+[data-replay] #trim{opacity:0}
 [hidden]{display:none!important}
 button,input{cursor:pointer;touch-action:manipulation}
 button{color:inherit;font:inherit;border:0;background:none;padding:0;-webkit-tap-highlight-color:transparent}

@@ -2,7 +2,7 @@
 // Inside the left rear door, looking out. The long upper curve follows
 // the roof toward the rear pillar. The front door post is nearly upright.
 // Cache the trim on its own layer, in the margins outside the racing area.
-let trimKey='';
+let trimKey='',trimInset;
 function fitTrim(w,h,pad,finish){
  const canvas=$('trim'),vertical=down();
  const key=[w,h,pad.top,pad.bottom,pad.side,vertical,devicePixelRatio].join('/');
@@ -19,6 +19,9 @@ function fitTrim(w,h,pad,finish){
  const rear=Math.min(pad.top*.91,h*.18),front=rear*.54;
  const roof=10*u;
  const corner=Math.min(15*u,(h-sill)*.7);
+ // Safe insets for the first shot, in fractions of the glass plane. Allow
+ // a couple of pixels for the curved front pillar and texture filtering.
+ trimInset={left:(left+3)/w,right:(w-right+3*u+2)/w,top:(rear+2)/h,bottom:(h-sill+2)/h};
  const glass=new Path2D();
  glass.moveTo(left,rear);
  glass.bezierCurveTo(left+3*u,rear*.49,w*.16,roof+12*u,w*.48,roof);
@@ -68,4 +71,31 @@ function fitTrim(w,h,pad,finish){
  }
  g.putImageData(tile,0,0);
  c.fillStyle=c.createPattern(grain,'repeat');c.fillRect(0,0,w,h)
+}
+
+// The rubber touches the z=0 plane. Use the camera's projective transform
+// on the cached texture so even a tilted shot keeps the seal on the glass.
+function projectTrim(view){
+ const trim=$('trim');
+ // The orbit camera can pass the edge or look back across the pillar.
+ // Drop the interior layer as soon as the macro shot takes over.
+ if(view.macro>=.08){
+  if(!trim.hidden)trim.hidden=true;
+  return
+ }
+ if(trim.hidden)trim.hidden=false;
+ if(view.macro||trim.style.opacity)trim.style.opacity=view.macro?1-view.macro/.08:'';
+ if(view.zoom===1){
+  if(trim.style.transform)trim.style.transform='';
+  return
+ }
+ const {eye:e,right:r,downward:b,forward:f,ox,oy,focal}=view;
+ const sx=W/innerWidth,sy=H/innerHeight;
+ function column(x,y,z){
+  const dot=v=>v[0]*x+v[1]*y+v[2]*z;
+  const w=dot(f)/focal;
+  return [(dot(r)+ox*w)/sx,(dot(b)+oy*w)/sy,0,w]
+ }
+ const matrix=[...column(sx,0,0),...column(0,sy,0),0,0,1,0,...column(-e[0],-e[1],-e[2])];
+ trim.style.transform='matrix3d('+matrix.join(',')+')'
 }

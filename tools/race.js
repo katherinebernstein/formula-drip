@@ -370,6 +370,7 @@ function draw(){
  const a=racers[0],w=pace(),jam=mode==='jam';
  for(const p of racers)if(p.live)sweep(p,...point(p.s,p.l));
  glass3D.draw({racers,beads,elapsed,travel,braking,state,settle});
+ projectTrim(lens.current);
  ctx.clearRect(0,0,W,H);
  ctx.save();lens.sealTransform(ctx);
  const end=seal,span=down()?W:H;

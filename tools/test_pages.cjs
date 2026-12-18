@@ -47,7 +47,7 @@ const url=process.argv[2]||'http://127.0.0.1:8057/';
   await page.waitForFunction(()=>state==='running'&&elapsed>.95&&audio.voice&&peak()<.0001);
   await page.keyboard.press('c');
   await page.waitForFunction(()=>lens.current.zoom>2.5);
-  assert.equal(await trimOpacity(),0);
+  assert.ok(await page.locator('#trim').isHidden());
   await page.click('#lens');
   await page.waitForFunction(()=>lens.current.zoom===1);
   assert.equal(await trimOpacity(),1);

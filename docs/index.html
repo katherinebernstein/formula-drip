@@ -16,9 +16,8 @@
 body,main,canvas,.shade{position:fixed;inset:0;width:100%;height:100%;margin:0;overflow:hidden}
 body{user-select:none;-webkit-user-select:none;overscroll-behavior:none;touch-action:none}
 canvas{display:block;pointer-events:none}
-#trim{transition:opacity .18s}
-[data-macro] #trim,[data-replay] #trim{opacity:0}
-@media(prefers-reduced-motion:reduce){#trim{transition:none}}
+#trim{transform-origin:0 0}
+[data-replay] #trim{opacity:0}
 [hidden]{display:none!important}
 button,input{cursor:pointer;touch-action:manipulation}
 button{color:inherit;font:inherit;border:0;background:none;padding:0;-webkit-tap-highlight-color:transparent}
@@ -1044,7 +1043,7 @@ function createLens(){
   const prev=blend+intro;
   blend=reduce.matches?+macro:clamp(blend+(macro?dt:-dt)*1.6,0,1);
   if(state==='ready')idle+=dt;
-  else intro=Math.max(0,intro-dt*1.25);
+  else intro=Math.max(0,intro-dt*1.05);
   return prev!==blend+intro||(!reduce.matches&&state==='ready'&&!manual&&idle<9);
  }
  function view(x,y,zoom,yaw,pitch,ox=.5,oy=.5){
@@ -1063,30 +1062,61 @@ function createLens(){
   return [ox+k*(x*r[0]+z*r[2]),oy+k*(x*b[0]+y*b[1]+z*b[2])]
  }
  function onDrop(p){return screen(...project(...point(p.s,p.l)),Math.cbrt(p.volume)*waterUnit()*.38*dropHeightScale)}
+ // The starting drops sit beside a pillar. Intersect the four corner rays
+ // with the pane and limit the opening pan so we never look past the door.
+ // Release the inset continuously as the camera pulls back to the wide shot.
+ function frameOpening(amount){
+  const {eye:e,right:r,downward:b,forward:f,focal,ox,oy}=rig;
+  let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
+  for(const u of [-ox/focal,(W-ox)/focal])for(const v of [-oy/focal,(H-oy)/focal]){
+   const d=-e[2]/(f[2]+u*r[2]+v*b[2]);
+   const x=e[0]+d*(f[0]+u*r[0]+v*b[0]),y=e[1]+d*(f[1]+u*r[1]+v*b[1]);
+   minX=Math.min(minX,x);maxX=Math.max(maxX,x);
+   minY=Math.min(minY,y);maxY=Math.max(maxY,y)
+  }
+  // The parked grid starts just under the roof. Frame it between the
+  // curved corners so the central, shallower section is the limiting edge.
+  const {left,right,top,bottom}=trimInset,parked=down();
+  e[0]+=clamp(0,W*(parked?.16:left)*amount-minX,W*(1-(parked?.10:right)*amount)-maxX);
+  const roof=parked?.4:1-.45*amount;
+  e[1]+=clamp(0,H*top*roof*amount-minY,H*(1-bottom*amount)-maxY)
+ }
  function live(frame){
   const {racers,elapsed:t}=frame;
   const a=racers[0].live?racers[0]:racers[1];
   const [x,y]=project(...point(a.s,a.l)),[xx,yy]=project(...point(racers[1].s,racers[1].l));
   const desktop=innerWidth>700&&W/H>1.05;
-  const opening=ease(intro)*(desktop?1:0);
+  const opening=ease(intro)**1.5;
   const close=ease(blend);
   const drift=reduce.matches?0:Math.sin(.39*t);
   // A small lateral dolly keeps both ends of the course on screen.
   const ox=.5+.022*drift,oy=.5+(reduce.matches?0:.01*Math.sin(.64*t));
   const approach=ease(Math.min(1,idle/8));
   const fit=Math.max(1,Math.min(H*.345/(Math.abs(y-yy)+12),W*.26/(Math.abs(x-xx)+12),4.2));
-  const baseZoom=mix(1,fit*(1.18-.18*approach),opening);
+  const startZoom=desktop?Math.max(1.6,fit)*(1.18-.18*approach):1.6;
+  const baseZoom=mix(1,startZoom,opening);
   // Interpolate projected focus, so a dolly toward a racer at the
   // starting grid never overshoots it and loses the subject.
   const pan=1-(1-opening)/baseZoom;
-  const cx=mix(ox*W,(x+xx)*.5,pan),cy=mix(oy*H,(y+yy)*.5,pan);
+  let cx=mix(ox*W,(x+xx)*.5,pan),cy=mix(oy*H,(y+yy)*.5,pan);
+  const yaw=(-.21+.33*approach)*opening*(desktop&&!down()?1:.4),pitch=-.026*opening;
+  const gridY=W>H?.5:innerWidth>560?.39:yy>y?.29:.37;
+  const ax=mix(ox,desktop?.77:.5,opening),ay=mix(oy,gridY,opening);
+  if(opening){
+   view(cx,cy,baseZoom,yaw,pitch,ax,ay);
+   frameOpening(opening);
+   if(!close)return rig;
+   cx=rig.eye[0]+rig.forward[0]*rig.focal/baseZoom;
+   cy=rig.eye[1]+rig.forward[1]*rig.focal/baseZoom
+  }
   const macroZoom=clamp(Math.min(W,H)/(134*waterUnit()),3.0,10);
-  const yaw=mix((-.21+.33*approach)*opening,manual?turn:.32+.13*drift,close);
-  const pitch=mix(-.026*opening,manual?tilt:-.07+.06*drift,close);
   const zoom=mix(baseZoom,macroZoom,close),track=macroZoom*close/zoom;
-  return view(mix(cx,x,track),mix(cy,y,track),zoom,yaw,pitch,
-   mix(mix(ox,.77,opening),frame.state==='ready'&&desktop?.74:down()?.5:.58,close),
-   mix(mix(oy,.46,opening),frame.state==='ready'&&!desktop?.28:down()?.43:.48,close))
+  view(mix(cx,x,track),mix(cy,y,track),zoom,
+   mix(yaw,manual?turn:.32+.13*drift,close),mix(pitch,manual?tilt:-.07+.06*drift,close),
+   mix(ax,frame.state==='ready'&&desktop?.74:down()?.5:.58,close),
+   mix(ay,frame.state==='ready'&&!desktop?.28:down()?.43:.48,close));
+  rig.macro=close;
+  return rig
  }
  function replay(clip,age,holdAt,reduced){
   const pp=clip.still.racers.map(p=>project(...point(p.s,p.l)));
@@ -1825,7 +1855,7 @@ function drawNumberTag(p,x,y,z,side,radius){
 // Inside the left rear door, looking out. The long upper curve follows
 // the roof toward the rear pillar. The front door post is nearly upright.
 // Cache the trim on its own layer, in the margins outside the racing area.
-let trimKey='';
+let trimKey='',trimInset;
 function fitTrim(w,h,pad,finish){
  const canvas=$('trim'),vertical=down();
  const key=[w,h,pad.top,pad.bottom,pad.side,vertical,devicePixelRatio].join('/');
@@ -1842,6 +1872,9 @@ function fitTrim(w,h,pad,finish){
  const rear=Math.min(pad.top*.91,h*.18),front=rear*.54;
  const roof=10*u;
  const corner=Math.min(15*u,(h-sill)*.7);
+ // Safe insets for the first shot, in fractions of the glass plane. Allow
+ // a couple of pixels for the curved front pillar and texture filtering.
+ trimInset={left:(left+3)/w,right:(w-right+3*u+2)/w,top:(rear+2)/h,bottom:(h-sill+2)/h};
  const glass=new Path2D();
  glass.moveTo(left,rear);
  glass.bezierCurveTo(left+3*u,rear*.49,w*.16,roof+12*u,w*.48,roof);
@@ -1891,6 +1924,33 @@ function fitTrim(w,h,pad,finish){
  }
  g.putImageData(tile,0,0);
  c.fillStyle=c.createPattern(grain,'repeat');c.fillRect(0,0,w,h)
+}
+
+// The rubber touches the z=0 plane. Use the camera's projective transform
+// on the cached texture so even a tilted shot keeps the seal on the glass.
+function projectTrim(view){
+ const trim=$('trim');
+ // The orbit camera can pass the edge or look back across the pillar.
+ // Drop the interior layer as soon as the macro shot takes over.
+ if(view.macro>=.08){
+  if(!trim.hidden)trim.hidden=true;
+  return
+ }
+ if(trim.hidden)trim.hidden=false;
+ if(view.macro||trim.style.opacity)trim.style.opacity=view.macro?1-view.macro/.08:'';
+ if(view.zoom===1){
+  if(trim.style.transform)trim.style.transform='';
+  return
+ }
+ const {eye:e,right:r,downward:b,forward:f,ox,oy,focal}=view;
+ const sx=W/innerWidth,sy=H/innerHeight;
+ function column(x,y,z){
+  const dot=v=>v[0]*x+v[1]*y+v[2]*z;
+  const w=dot(f)/focal;
+  return [(dot(r)+ox*w)/sx,(dot(b)+oy*w)/sy,0,w]
+ }
+ const matrix=[...column(sx,0,0),...column(0,sy,0),0,0,1,0,...column(-e[0],-e[1],-e[2])];
+ trim.style.transform='matrix3d('+matrix.join(',')+')'
 }
 </script>
 <script>'use strict';
@@ -2265,6 +2325,7 @@ function draw(){
  const a=racers[0],w=pace(),jam=mode==='jam';
  for(const p of racers)if(p.live)sweep(p,...point(p.s,p.l));
  glass3D.draw({racers,beads,elapsed,travel,braking,state,settle});
+ projectTrim(lens.current);
  ctx.clearRect(0,0,W,H);
  ctx.save();lens.sealTransform(ctx);
  const end=seal,span=down()?W:H;

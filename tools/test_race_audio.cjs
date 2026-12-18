@@ -11,8 +11,10 @@ const {chromium}=require('playwright'),{pathToFileURL}=require('node:url'),a=req
   console.log('ready',await p.evaluate(()=>[Object.keys(audio.buffers).length,$('glass').getBoundingClientRect().height]));
   const fits=()=>p.evaluate(()=>['glass','ink','trim'].every(id=>{
    const c=$(id),r=c.getBoundingClientRect();
-   return r.x===0&&r.y===0&&r.width===innerWidth&&r.height===innerHeight&&
-    Math.abs(c.width/c.height-innerWidth/innerHeight)<.005
+   const fills=id==='trim'&&lens.current.zoom>1
+    ?r.left<=0&&r.top<=0&&r.right>=innerWidth&&r.bottom>=innerHeight
+    :r.x===0&&r.y===0&&r.width===innerWidth&&r.height===innerHeight;
+   return fills&&Math.abs(c.width/c.height-innerWidth/innerHeight)<.005
   })&&$('score').getBoundingClientRect().right<=innerWidth&&document.body.scrollHeight===innerHeight);
   // Check the whole course, including its first and last pixels at the seal.
   const clearPane=()=>p.evaluate(()=>{

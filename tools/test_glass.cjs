@@ -17,8 +17,26 @@ const game=pathToFileURL(resolve(__dirname,'../output/Formula Drip.html')).href;
   const healthy=async()=>assert.deepEqual(await page.evaluate(()=>[gl.getError(),gl.isContextLost(),!!gl.getContextAttributes().depth]),[0,false,true]);
   await healthy();
   await page.evaluate(()=>{reset(1,'44');choose=randomStream(77)});
+  // Test the actual canvas transform against projected glass coordinates.
+  // At the tight starting angle all four corners should sample clear glass.
+  const opening=await page.evaluate(()=>{
+   const trim=$('trim'),m=new DOMMatrix(trim.style.transform);
+   const inverse=m.inverse(),ctx=trim.getContext('2d');
+   const w=innerWidth,h=innerHeight;
+   let clear=true;
+   for(const x of [0,w-1])for(const y of [0,h-1]){
+    const p=inverse.transformPoint({x,y});
+    const u=Math.floor(p.x/p.w*trim.width/w),v=Math.floor(p.y/p.w*trim.height/h);
+    if(u<0||v<0||u>=trim.width||v>=trim.height||ctx.getImageData(u,v,1,1).data[3])clear=false
+   }
+   const p=m.transformPoint({x:w*.85,y:h*.25});
+   const [x,y]=lens.screen(.85*W,.25*H);
+   return {clear,error:Math.hypot(p.x/p.w-x*w/W,p.y/p.w-y*h/H),zoom:lens.current.zoom}
+  });
+  assert.ok(opening.clear&&opening.error<.1&&opening.zoom>1.4,JSON.stringify(opening));
   await page.click('#go');
-  await page.waitForFunction(()=>state==='running'&&elapsed>.95);
+  await page.waitForFunction(()=>state==='running'&&elapsed>.95&&lens.current.zoom===1);
+  assert.ok(await page.evaluate(()=>$('trim').style.transform===''&&!$('trim').hidden));
   const track=()=>page.evaluate(()=>new Promise(resolve=>{
    const samples=[];const start=performance.now();
    function next(t){

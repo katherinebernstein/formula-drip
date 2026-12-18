@@ -52,7 +52,7 @@ function createLens(){
   const prev=blend+intro;
   blend=reduce.matches?+macro:clamp(blend+(macro?dt:-dt)*1.6,0,1);
   if(state==='ready')idle+=dt;
-  else intro=Math.max(0,intro-dt*1.25);
+  else intro=Math.max(0,intro-dt*1.05);
   return prev!==blend+intro||(!reduce.matches&&state==='ready'&&!manual&&idle<9);
  }
  function view(x,y,zoom,yaw,pitch,ox=.5,oy=.5){
@@ -71,30 +71,61 @@ function createLens(){
   return [ox+k*(x*r[0]+z*r[2]),oy+k*(x*b[0]+y*b[1]+z*b[2])]
  }
  function onDrop(p){return screen(...project(...point(p.s,p.l)),Math.cbrt(p.volume)*waterUnit()*.38*dropHeightScale)}
+ // The starting drops sit beside a pillar. Intersect the four corner rays
+ // with the pane and limit the opening pan so we never look past the door.
+ // Release the inset continuously as the camera pulls back to the wide shot.
+ function frameOpening(amount){
+  const {eye:e,right:r,downward:b,forward:f,focal,ox,oy}=rig;
+  let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
+  for(const u of [-ox/focal,(W-ox)/focal])for(const v of [-oy/focal,(H-oy)/focal]){
+   const d=-e[2]/(f[2]+u*r[2]+v*b[2]);
+   const x=e[0]+d*(f[0]+u*r[0]+v*b[0]),y=e[1]+d*(f[1]+u*r[1]+v*b[1]);
+   minX=Math.min(minX,x);maxX=Math.max(maxX,x);
+   minY=Math.min(minY,y);maxY=Math.max(maxY,y)
+  }
+  // The parked grid starts just under the roof. Frame it between the
+  // curved corners so the central, shallower section is the limiting edge.
+  const {left,right,top,bottom}=trimInset,parked=down();
+  e[0]+=clamp(0,W*(parked?.16:left)*amount-minX,W*(1-(parked?.10:right)*amount)-maxX);
+  const roof=parked?.4:1-.45*amount;
+  e[1]+=clamp(0,H*top*roof*amount-minY,H*(1-bottom*amount)-maxY)
+ }
  function live(frame){
   const {racers,elapsed:t}=frame;
   const a=racers[0].live?racers[0]:racers[1];
   const [x,y]=project(...point(a.s,a.l)),[xx,yy]=project(...point(racers[1].s,racers[1].l));
   const desktop=innerWidth>700&&W/H>1.05;
-  const opening=ease(intro)*(desktop?1:0);
+  const opening=ease(intro)**1.5;
   const close=ease(blend);
   const drift=reduce.matches?0:Math.sin(.39*t);
   // A small lateral dolly keeps both ends of the course on screen.
   const ox=.5+.022*drift,oy=.5+(reduce.matches?0:.01*Math.sin(.64*t));
   const approach=ease(Math.min(1,idle/8));
   const fit=Math.max(1,Math.min(H*.345/(Math.abs(y-yy)+12),W*.26/(Math.abs(x-xx)+12),4.2));
-  const baseZoom=mix(1,fit*(1.18-.18*approach),opening);
+  const startZoom=desktop?Math.max(1.6,fit)*(1.18-.18*approach):1.6;
+  const baseZoom=mix(1,startZoom,opening);
   // Interpolate projected focus, so a dolly toward a racer at the
   // starting grid never overshoots it and loses the subject.
   const pan=1-(1-opening)/baseZoom;
-  const cx=mix(ox*W,(x+xx)*.5,pan),cy=mix(oy*H,(y+yy)*.5,pan);
+  let cx=mix(ox*W,(x+xx)*.5,pan),cy=mix(oy*H,(y+yy)*.5,pan);
+  const yaw=(-.21+.33*approach)*opening*(desktop&&!down()?1:.4),pitch=-.026*opening;
+  const gridY=W>H?.5:innerWidth>560?.39:yy>y?.29:.37;
+  const ax=mix(ox,desktop?.77:.5,opening),ay=mix(oy,gridY,opening);
+  if(opening){
+   view(cx,cy,baseZoom,yaw,pitch,ax,ay);
+   frameOpening(opening);
+   if(!close)return rig;
+   cx=rig.eye[0]+rig.forward[0]*rig.focal/baseZoom;
+   cy=rig.eye[1]+rig.forward[1]*rig.focal/baseZoom
+  }
   const macroZoom=clamp(Math.min(W,H)/(134*waterUnit()),3.0,10);
-  const yaw=mix((-.21+.33*approach)*opening,manual?turn:.32+.13*drift,close);
-  const pitch=mix(-.026*opening,manual?tilt:-.07+.06*drift,close);
   const zoom=mix(baseZoom,macroZoom,close),track=macroZoom*close/zoom;
-  return view(mix(cx,x,track),mix(cy,y,track),zoom,yaw,pitch,
-   mix(mix(ox,.77,opening),frame.state==='ready'&&desktop?.74:down()?.5:.58,close),
-   mix(mix(oy,.46,opening),frame.state==='ready'&&!desktop?.28:down()?.43:.48,close))
+  view(mix(cx,x,track),mix(cy,y,track),zoom,
+   mix(yaw,manual?turn:.32+.13*drift,close),mix(pitch,manual?tilt:-.07+.06*drift,close),
+   mix(ax,frame.state==='ready'&&desktop?.74:down()?.5:.58,close),
+   mix(ay,frame.state==='ready'&&!desktop?.28:down()?.43:.48,close));
+  rig.macro=close;
+  return rig
  }
  function replay(clip,age,holdAt,reduced){
   const pp=clip.still.racers.map(p=>project(...point(p.s,p.l)));
