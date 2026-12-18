@@ -16,6 +16,9 @@
 body,main,canvas,.shade{position:fixed;inset:0;width:100%;height:100%;margin:0;overflow:hidden}
 body{user-select:none;-webkit-user-select:none;overscroll-behavior:none;touch-action:none}
 canvas{display:block;pointer-events:none}
+#trim{transition:opacity .18s}
+[data-macro] #trim,[data-replay] #trim{opacity:0}
+@media(prefers-reduced-motion:reduce){#trim{transition:none}}
 [hidden]{display:none!important}
 button,input{cursor:pointer;touch-action:manipulation}
 button{color:inherit;font:inherit;border:0;background:none;padding:0;-webkit-tap-highlight-color:transparent}
@@ -70,7 +73,7 @@ body:not([data-state=ready]) #scout{display:none}
 #courseName{border-left:1px solid #ffffff99;padding-left:13px;color:#e0e8ef}
 h1{font:700 clamp(45px,min(5.7vw,10.1vh),109px)/1.05 var(--sport);text-transform:uppercase;margin:9px 0 5px;letter-spacing:-.035em}
 h1 em{color:var(--gold);font-style:normal}
-#explain{margin:0;font-size:clamp(15px,1.25vw,20px);line-height:1.4;font-weight:520}
+#explain{margin:0;font-size:clamp(15px,1.25vw,20px);line-height:1.4;font-weight:520;text-wrap:balance}
 .row{margin-top:clamp(15px,3.3vh,33px);gap:clamp(18px,2.4vw,44px)}
 #go{display:flex;align-items:center;justify-content:center;gap:18px;min-width:clamp(160px,14vw,225px);padding:0 26px;height:clamp(48px,6.9vh,64px);font:700 clamp(18px,1.4vw,24px)/1 var(--sport);letter-spacing:.2px;color:var(--ink);text-transform:uppercase;background:var(--gold);margin-left:0;box-shadow:0 4px 10px #0a172944}
 #go:after{content:"";border:7px solid transparent;border-left:11px solid var(--ink);border-right:0}
@@ -209,6 +212,23 @@ input[type=checkbox]:checked:after{background:#141a20;margin-left:auto}
  #record{display:none}#captions{bottom:10px;font-size:13px;padding:6px 10px}
  .shade{background:linear-gradient(0deg,#020f1ce6,#05152690 25%,transparent 55%)}
 }
+/* Keep the title's contrast behind the copy, clear of the starting grid. */
+@media(min-width:701px) and (min-aspect-ratio:21/20){
+ [data-state=ready] .shade{
+  mask-image:linear-gradient(to right,#000 55%,#000d 61%,#0003 74%,#0001 84%),
+             linear-gradient(to top,#000,transparent 31%);
+ }
+}
+#lens{display:flex;align-items:center;justify-content:center;gap:9px;border-right:1px solid #415061;padding:0 14px 0 12px;width:auto;text-transform:uppercase;font:700 12px var(--sport);letter-spacing:1.1px}
+#lens svg{color:#ffcf36;width:20px}
+body[data-macro] main{cursor:grab}
+body[data-orbit] main{cursor:grabbing}
+[data-replay] main{cursor:auto}
+#lens:focus-visible{outline-offset:-3px}
+@media(max-width:1120px){body:not([data-state=ready]) #lens span{display:none}#lens{padding:0 11px}}
+@media(max-width:700px){#lens span{display:none}#lens{width:38px;padding:0}}
+@media(max-width:595px) and (min-width:561px){body:not([data-state=ready]) .controls{top:calc(var(--top) + 90px)}}
+@media(max-width:359px){[data-state=ready] #openAgain{font-size:10px;gap:5px;padding:0 7px}}
 </style>
 <style>
 /* FDN championship broadcast */
@@ -342,6 +362,7 @@ body[data-replay] #captions{z-index:2;top:calc(var(--top) + 54px);bottom:auto;fo
 <canvas id="glass" aria-label="Raindrops racing on a passenger window"></canvas>
 <canvas id="ink" aria-hidden="true"></canvas>
 <div class="shade"></div>
+<canvas id="trim" aria-hidden="true"></canvas>
 <section id="score" aria-label="Live score">
  <div class="ribbon"><b class="network">FDN</b><b id="feed">GRID</b><div id="car"></div><span id="time"></span><canvas id="clock" width="282" height="54" aria-hidden="true"></canvas></div>
  <div class="drivers" aria-label="Water counts">
@@ -352,6 +373,7 @@ body[data-replay] #captions{z-index:2;top:calc(var(--top) + 54px);bottom:auto;fo
 </section>
 <div class="controls">
  <div id="raceKeys" role="group" aria-label="Race controls"></div>
+ <button id="lens" class="icon" type="button" aria-label="Toggle macro camera" title="Macro camera (C) · Drag the glass to look around" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h4l2-3h6l2 3h4a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="4.2"/></svg><span>Macro</span></button>
  <button class="icon" id="pause" title="Pause (P)" aria-label="Pause race"><svg viewBox="0 0 24 24" stroke-width="4"><path d="M8 5v14M16 5v14" style="stroke-width:4"/></svg></button>
  <button class="icon" id="sound" aria-label="Audio settings" aria-haspopup="dialog" aria-controls="settings" data-muted="false" title="Audio settings"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="on" d="M16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14"/><path class="off" d="m16 10 5 5m0-5-5 5"/></svg></button>
  <button class="icon" id="options" aria-label="Race settings" title="Race settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M3 7h3m4 0h11M3 17h11m4 0h3"/><circle cx="8" cy="7" r="2.5"/><circle cx="16" cy="17" r="2.5"/></svg></button>
@@ -969,111 +991,916 @@ function rivalInput(p,a,w){
 }
 </script>
 <script>'use strict';
+// World coordinates on the outside of the passenger window. X is right,
+// Y is down, Z goes out of the vehicle. The cabin is at negative Z.
+function setGlassView(w=W,h=H){
+ if(gl.canvas.width!==w)gl.canvas.width=w;
+ if(gl.canvas.height!==h)gl.canvas.height=h;
+}
+// Scale the bead footprints along with the render target, independently of device DPI.
+function waterUnit(){return Math.max(1,Math.min(1.42,Math.sqrt(W*H/1420000)))}
+function createLens(){
+ const btn=$('lens'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
+ const ease=t=>t*t*(3-2*t),mix=(a,b,k)=>a+(b-a)*k;
+ let macro=false,blend=0,drag=null,tilt=0,turn=0,intro=0,idle=0;
+ let lastFrame=0,rig,manual=false;
+ function sync(){
+  btn.setAttribute('aria-pressed',String(macro));
+  btn.querySelector('span').textContent=macro?'Wide':'Macro';
+  btn.title=macro?'Return to wide view (C)':'Macro camera (C) · Drag the glass to orbit';
+  btn.setAttribute('aria-label',btn.title);
+  document.body.toggleAttribute('data-macro',macro);
+ }
+ function toggle(){
+  if($('settings').open||window.cupBroadcast?.reviewing)return;
+  macro=!macro;manual=false;turn=tilt=0;sync()
+ }
+ function bind(){
+  btn.onclick=toggle;
+  addEventListener('keydown',e=>{
+   if(!e.metaKey&&!e.altKey&&!e.ctrlKey&&!e.repeat&&e.key.toLowerCase()==='c')toggle()
+  });
+  const stage=document.querySelector('main');
+  stage.addEventListener('pointerdown',e=>{
+   if(e.button!==0||drag||e.target!==stage||$('settings').open||window.cupBroadcast?.reviewing)return;
+   if(!macro) return;
+   stage.setPointerCapture(e.pointerId);
+   drag={id:e.pointerId,x:e.clientX,y:e.clientY,a:rig.yaw,b:rig.pitch};
+   manual=true;turn=rig.yaw;tilt=rig.pitch;document.body.dataset.orbit='';
+  });
+  stage.addEventListener('pointermove',e=>{
+   if(drag?.id!==e.pointerId)return;
+   turn=clamp(drag.a+(e.clientX-drag.x)*2.4/innerWidth,-.97,.97);
+   tilt=clamp(drag.b+(e.clientY-drag.y)*1.25/innerHeight,-.48,.48);
+   if(state!=='running')draw()
+  });
+  stage.addEventListener('lostpointercapture',()=>{drag=null;delete document.body.dataset.orbit});
+ }
+ function reset(){
+  macro=false;blend=0;manual=false;turn=tilt=0;intro=reduce.matches?0:1;idle=0;sync()
+ }
+ function animate(now){
+  const dt=Math.min(.08,Math.max(0,(now-lastFrame)/1000));lastFrame=now;
+  const prev=blend+intro;
+  blend=reduce.matches?+macro:clamp(blend+(macro?dt:-dt)*1.6,0,1);
+  if(state==='ready')idle+=dt;
+  else intro=Math.max(0,intro-dt*1.25);
+  return prev!==blend+intro||(!reduce.matches&&state==='ready'&&!manual&&idle<9);
+ }
+ function view(x,y,zoom,yaw,pitch,ox=.5,oy=.5){
+  const focal=Math.max(W*.96,H*1.22),d=focal/zoom;
+  const s=Math.sin(yaw),c=Math.cos(yaw),u=Math.sin(pitch),v=Math.cos(pitch);
+  const right=[c,0,-s],downward=[-s*u,v,-c*u],forward=[s*v,u,c*v];
+  const eye=[x-d*forward[0],y-d*forward[1],-d*forward[2]];
+  return rig={eye,right,downward,forward,focal,zoom,yaw,pitch,ox:ox*W,oy:oy*H};
+ }
+ function screen(x,y,z=0){
+  const {eye:e,right:r,downward:b,forward:f,focal,ox,oy}=rig;
+  x-=e[0];y-=e[1];z-=e[2];
+  const clipZ=x*f[0]+y*f[1]+z*f[2];
+  if(clipZ<=1)return [-1,-1];
+  const k=focal/clipZ;
+  return [ox+k*(x*r[0]+z*r[2]),oy+k*(x*b[0]+y*b[1]+z*b[2])]
+ }
+ function onDrop(p){return screen(...project(...point(p.s,p.l)),Math.cbrt(p.volume)*waterUnit()*.38*dropHeightScale)}
+ function live(frame){
+  const {racers,elapsed:t}=frame;
+  const a=racers[0].live?racers[0]:racers[1];
+  const [x,y]=project(...point(a.s,a.l)),[xx,yy]=project(...point(racers[1].s,racers[1].l));
+  const desktop=innerWidth>700&&W/H>1.05;
+  const opening=ease(intro)*(desktop?1:0);
+  const close=ease(blend);
+  const drift=reduce.matches?0:Math.sin(.39*t);
+  // A small lateral dolly keeps both ends of the course on screen.
+  const ox=.5+.022*drift,oy=.5+(reduce.matches?0:.01*Math.sin(.64*t));
+  const approach=ease(Math.min(1,idle/8));
+  const fit=Math.max(1,Math.min(H*.345/(Math.abs(y-yy)+12),W*.26/(Math.abs(x-xx)+12),4.2));
+  const baseZoom=mix(1,fit*(1.18-.18*approach),opening);
+  // Interpolate projected focus, so a dolly toward a racer at the
+  // starting grid never overshoots it and loses the subject.
+  const pan=1-(1-opening)/baseZoom;
+  const cx=mix(ox*W,(x+xx)*.5,pan),cy=mix(oy*H,(y+yy)*.5,pan);
+  const macroZoom=clamp(Math.min(W,H)/(134*waterUnit()),3.0,10);
+  const yaw=mix((-.21+.33*approach)*opening,manual?turn:.32+.13*drift,close);
+  const pitch=mix(-.026*opening,manual?tilt:-.07+.06*drift,close);
+  const zoom=mix(baseZoom,macroZoom,close),track=macroZoom*close/zoom;
+  return view(mix(cx,x,track),mix(cy,y,track),zoom,yaw,pitch,
+   mix(mix(ox,.77,opening),frame.state==='ready'&&desktop?.74:down()?.5:.58,close),
+   mix(mix(oy,.46,opening),frame.state==='ready'&&!desktop?.28:down()?.43:.48,close))
+ }
+ function replay(clip,age,holdAt,reduced){
+  const pp=clip.still.racers.map(p=>project(...point(p.s,p.l)));
+  const first=pp[clip.winner],both=clip.merge||clip.kind==='pass'||clip.tie;
+  const second=both?pp[1-clip.winner]:clip.drop?project(...point(...clip.drop)):first;
+  const x=(first[0]+second[0])/2,y=(first[1]+second[1])/2;
+  const gapX=Math.abs(first[0]-second[0]),gapY=Math.abs(first[1]-second[1]);
+  const zoom=Math.max(1,Math.min(W*.58/(gapX+41),H*.42/(gapY+42),Math.min(W,H)/(137*waterUnit()),9.5));
+  const before=reduced?0:1-ease(clamp(age/holdAt,0,1));
+  const after=reduced?0:ease(clamp((age-clip.release)/4.1,0,1));
+  const wide=both&&gapY>H*.22;
+  return view(x,y,zoom*(1-.32*before-.15*after),(.22-.55*before+.33*after)*(wide?.4:1),
+      -.085+.13*before+.12*after,clip.kind==='finish'&&!down()?.32:.51,
+      clip.kind==='finish'&&down()?.65:.47)
+ }
+ function sealTransform(c){
+  // The finish stripe shares the same projected edge as the glass.
+  // Intersect camera rays with the plane in homogeneous coordinates.
+  // This remains stable when one end of the seal is behind the viewer.
+  const {eye:e,right:r,downward:b,forward:f,ox,oy,focal}=rig;
+  const axis=down()?1:0,edge=down()?H-seal:seal,sign=down()?-1:1;
+  const distance=d=>sign*((e[axis]-edge)*d[2]-e[2]*d[axis]);
+  const x=distance(r),y=distance(b),l=Math.max(1e-6,Math.hypot(x,y));
+  const nx=x/l,ny=y/l;
+  const t=(x*(W/2-ox)+y*(H/2-oy)+distance(f)*focal)/l;
+  const span=down()?W:H;
+  c.translate(W*.5-t*nx,H*.5-t*ny);
+  c.transform(nx,ny,-ny,nx,0,0);
+  c.translate(-seal,-span*.5)
+ }
+ return {reset,bind,animate,live,replay,screen,onDrop,sealTransform,
+  radius:p=>Math.cbrt(p.volume)*waterUnit()*rig.zoom,get close(){return rig.zoom>1.2},get current(){return rig}};
+}
+</script>
+<script>'use strict';
+// A moving freeway in metres. Render the view from the lens into an oversized
+// perspective frustum. Water can refract details outside the main view.
+function buildFreeway(gl,program,texture) {
+ const roll=randomStream(2817),data=[];
+ const WIDE=768,TALL=432;
+ let motion=0,material=0;
+ function face(a,b,c,d,color,shade=1){
+  const col=color.map(v=>v*shade);
+  for(const v of [a,b,c,a,c,d])data.push(...v,...col,motion,material)
+ }
+ function box(x,y,z,w,h,l,color,top=w,shift=0){
+  const corners=(y,w,s)=>[[x+s-w/2,y,z-l/2],[x+s+w/2,y,z-l/2],[x+s+w/2,y,z+l/2],[x+s-w/2,y,z+l/2]];
+  const [a,b,c,d]=corners(y+h/2,w,0),[e,f,g,j]=corners(y-h/2,top,shift);
+  face(a,b,f,e,color,.86);face(b,c,g,f,color,.68);face(a,d,j,e,color,.78);
+  face(e,f,g,j,color,1.18);face(a,b,c,d,color,.63)
+ }
+ // Three-dimensional, irregular overlapping tree crowns catch the overcast sky.
+ function crown(x,y,z,r,shade){
+  let prev;
+  for(let j=0;j<=4;j++){
+   const ring=[],angle=j*Math.PI/4;
+   for(let i=0;i<7;i++){
+    const a=i*Math.PI*2/7+j*.22,l=r*(.83+.35*roll())*Math.sin(angle);
+    ring.push([x+Math.cos(a)*l,y-r*Math.cos(angle)*(1.05+.23*roll()),z+Math.sin(a)*l])
+   }
+   if(prev)for(let i=0;i<7;i++){
+    const k=(i+1)%7;
+    face(prev[i],prev[k],ring[k],ring[i],[.135,.212,.196],shade*(1.22-j*.09)*(.78+.42*roll()))
+   }
+   prev=ring
+  }
+ }
+ // World objects repeat well outside the visible frustum, at different depths.
+ const steel=[.38,.43,.46],wet=[.22,.265,.30],pole=[.20,.265,.28];
+ material=1;box(0,1.53,9,500,.07,20,wet);material=0;
+ for(let i=-33;i<33;i++){
+  const x=i*6.4;
+  box(x,1.482,2.15,2.8,.01,.12,[.68,.69,.66]);
+  box(x,.92,7,.11,1,.22,steel);
+  box(x,.75,6.87,.15,.10,.035,[.88,.75,.52]);
+  if(i%4===0){
+   box(x+.41,-2.4,10.8,.155,8,.155,pole,.105);
+   box(x+.41,-6.40,9.6,.105,.1,2.5,pole);
+   box(x+.41,-6.36,8.16,.25,.13,.94,steel);
+   material=2;box(x+.41,-6.25,8.16,.24,.06,.73,[1,.84,.54]);material=0
+  }
+ }
+ box(0,1.475,5.91,500,.015,.11,[.63,.63,.58]);
+ box(0,1.37,7,500,.46,.62,[.32,.35,.35]);
+ box(0,.83,6.82,500,.27,.18,[.36,.412,.442]);
+ box(0,.69,6.8,500,.052,.25,[.62,.68,.70]);
+ box(0,.94,6.8,500,.044,.25,[.21,.27,.31]);
+ for(let i=0;i<48;i++){
+  const h=3+roll()*16;
+  box(i*8-183,1-h/2,78+roll()*25,7+roll()*7,h,7,[.38,.43,.46])
+ }
+ for(let i=0;i<102;i++){
+  const x=i*3.65-186,z=25+roll()*25,h=1.06+roll()*3.6+1.38*Math.cos(.19*x);
+  box(x,.2-h*.29,z,.34,h*.9,.4,[.17,.20,.2]);
+  for(let j=0;j<4;j++)crown(x+roll()*5-2.5,-h+roll()*2,z+roll()*2,1.22+roll()*2.1,.62+roll()*.63);
+ }
+ // Separate traffic lanes, emissive tail lamps and a strip of light on the wet road.
+ function car(x,z,paint){
+  const dark=[.078,.103,.117],glass=[.19,.245,.28],tire=[.048,.058,.063];
+  box(x,1.31,z,4.36,.15,1.82,dark);
+  box(x,.97,z,4.7,.57,1.89,paint,4.42,.015);
+  box(x-.15,.41,z,3.52,.58,1.71,glass,2.14,-.25);
+  box(x-.4,.113,z,2.18,.07,1.67,paint,1.86);
+  box(x-.38,.413,z-.86,.095,.59,.025,dark);
+  box(x+.97,.64,z-.98,.21,.13,.16,paint);
+  box(x,.72,z-.951,4.21,.028,.022,steel);
+  for(let s of [-1,1]){
+   for(let j=0;j<16;j++){
+    const x0=x+s*1.48,u=j*Math.PI/8,v=u+Math.PI/8;
+    for(const [r,c] of [[.339,tire],[.21,steel],[.16,dark]]){
+     const l=z-.992+r*.05,m=[x0,1.16,l];
+     face(m,[x0+Math.cos(u)*r,1.16+Math.sin(u)*r,l],[x0+Math.cos(v)*r,1.16+Math.sin(v)*r,l],m,c)
+    }
+   }
+  }
+  material=2;box(x+2.155,.826,z-.933,.39,.123,.095,[1,.94,.78]);
+  material=3;box(x-2.155,.805,z-.94,.36,.172,.09,[1,.045,.009]);
+  box(x-2.08,.72,z-.948,.47,.055,.11,[1,.081,.02]);
+  material=4;box(x-2.18,1.47,z-1.3,.26,.013,1.08,[1,.21,.086]);material=0;
+ }
+ motion=1;car(3.72,4.55,[.36,.405,.44]);
+ motion=2;car(-8.8,4.3,[.58,.61,.61]);
+ motion=3;car(-3.95,10.6,[.22,.28,.31]);
+ motion=4;car(9,12.4,[.62,.65,.65]);
+ const scene=program(`
+ layout(location=0)in vec3 pos;
+ layout(location=1)in vec3 pigment;
+ layout(location=2)in vec2 attributes;
+ uniform vec3 pupil;
+ uniform float distanceAlong,stopLight;
+ out vec3 rgb;
+ out float kind;
+ out vec3 coord;
+ void main(){
+  vec3 p=pos;float car=attributes.x;kind=attributes.y;
+  float dx=distanceAlong;
+  if(car==1.)dx=1.21*sin(distanceAlong*.077+.4)+distanceAlong*.045;
+  if(car==2.)dx=distanceAlong*.027;
+  if(car==3.)dx=3.8*sin(distanceAlong*.102);
+  if(car==4.)dx=distanceAlong*.32;
+  p.x-=dx;
+  if(car==1.)p.x-=(.19+sin(distanceAlong*.077+.4)*.16)*stopLight;
+  if(car==4.)p.x+=floor((dx+4.)/47.)*47.;
+  coord=p;vec3 q=p-pupil;
+  gl_Position=vec4(q.x/2.2,-q.y/1.2375,1.001601*q.z-.40032,q.z);
+  float fog=1.-exp(-length(q)*.0105);
+  rgb=mix(pigment,vec3(.72,.79,.82),fog);
+  if(kind==2.)rgb=pigment*1.48;
+  if(kind==3.)rgb=pigment*(0.66+stopLight*5.1);
+  if(kind==4.)rgb=mix(vec3(.29,.31,.32),pigment*vec3(1.1,.63,.53),.16+stopLight*.62);
+ }`,`
+ in vec3 rgb,coord;in float kind;
+ out vec4 color;
+ void main(){
+  vec3 c=rgb;
+  if(kind==1.)c+=.055*sin(coord.z*6.)+.04*sin(1.7*coord.x+2.*sin(coord.z*3.4));
+  // Encode bright sources so that highlights survive the lens blur.
+  color=vec4(sqrt(max(c,0.)*.09),1.);
+ }`);
+ const vao=gl.createVertexArray();gl.bindVertexArray(vao);
+ gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+ gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);
+ for(let j=0;j<3;j++){
+  gl.enableVertexAttribArray(j);gl.vertexAttribPointer(j,j===2?2:3,gl.FLOAT,false,32,j*12)
+ }
+ const count=data.length/8;data.length=0;
+ const full=gl.createVertexArray();
+ const blur=program(`
+ out vec2 uv;
+ void main(){uv=vec2(gl_VertexID==1?2.:0.,gl_VertexID==2?2.:0.);
+ gl_Position=vec4(uv*2.-1.,0.,1.);}`,`
+ in vec2 uv;uniform sampler2D image,depth;
+ out vec4 color;
+ float hash(vec2 p){return fract(sin(dot(p,vec2(41.21,96.3)))*5431.35);}
+ float soft(vec2 p){
+  vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
+ }
+ void main(){
+  float dist=.20016/max(.0008,1.0008-texture(depth,uv).r);
+  float rad=clamp(1.-.58/dist,.72,1.)*7.8;
+  vec2 p=(uv-.5)*vec2(11.,6.18);
+  float cloud=soft(p*2.)*.55+soft(p*4.)*.25+soft(p*9.)*.14+soft(p*16.)*.06;
+  vec3 sky=mix(vec3(.89,.91,.91),vec3(.46,.591,.684),clamp(p.y*.66+.46*cloud-.17,0.,1.));
+  sky+=.085*(cloud-.5);
+  vec3 sum=vec3(0);
+  vec2 dir=vec2(1.,0.);
+  for(int i=0;i<48;i++){
+   float t=(float(i)+.5)/48.;
+   vec2 duv=dir*(sqrt(t)*rad)/vec2(768.,432.);
+   vec4 a=texture(image,uv+duv);
+   sum+=a.a>.5?a.rgb*a.rgb/.09:sky;
+   dir=mat2(-.73737,.67549,-.67549,-.73737)*dir;
+  }
+  color=vec4(sum/48.,1.);
+ }`);
+ function target(withDepth){
+  const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);
+  const image=texture(WIDE,TALL);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,image,0);
+  const depth=withDepth?texture(WIDE,TALL,true):null;
+  if(depth)gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,depth,0);
+  if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Cannot allocate road buffer');
+  return {f,image,depth}
+ }
+ // Resolve the bokeh with a short tent filter. This removes sampling
+ // bands on thin poles while retaining the shape of the tail lights.
+ const resolve=program(`
+ out vec2 uv;
+ void main(){uv=vec2(gl_VertexID==1?2.:0.,gl_VertexID==2?2.:0.);
+ gl_Position=vec4(uv*2.-1.,0.,1.);}`,`
+ in vec2 uv;uniform sampler2D image;
+ out vec4 color;
+ void main(){
+  vec2 r=vec2(1.34/768.,1.34/432.);
+  vec3 c=texture(image,uv).rgb*4.;
+  c+=2.*(texture(image,uv+r.xy*vec2(1,0)).rgb+texture(image,uv-r.xy*vec2(1,0)).rgb+
+         texture(image,uv+r.xy*vec2(0,1)).rgb+texture(image,uv-r.xy*vec2(0,1)).rgb);
+  c+=texture(image,uv+r).rgb+texture(image,uv-r).rgb+texture(image,uv+vec2(-r.x,r.y)).rgb+texture(image,uv+vec2(r.x,-r.y)).rgb;
+  color=vec4(c/16.,1.);
+ }`);
+ const raw=target(true),bokeh=target(false),finished=target(false);
+ finished.detail=raw.image;
+ let previous='';
+ return (rig,frame)=>{
+  const key=[...rig.eye.map(a=>Math.round(a/4)),frame.travel,frame.braking,W,H].join('/');
+  if(previous===key)return finished;
+  previous=key;
+  gl.bindFramebuffer(gl.FRAMEBUFFER,raw.f);gl.viewport(0,0,WIDE,TALL);
+  gl.depthMask(true);gl.enable(gl.DEPTH_TEST);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.useProgram(scene.p);gl.bindVertexArray(vao);
+  const [x,y,z]=rig.eye,scale=.64/Math.max(W,H);
+  gl.uniform3f(scene.u.pupil,(x-W/2)*scale,(y-H/2)*scale,z*scale);
+  gl.uniform1f(scene.u.distanceAlong,frame.travel*32);gl.uniform1f(scene.u.stopLight,frame.braking);
+  gl.drawArrays(gl.TRIANGLES,0,count);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,bokeh.f);gl.disable(gl.DEPTH_TEST);
+  gl.useProgram(blur.p);gl.bindVertexArray(full);
+  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,raw.depth);gl.uniform1i(blur.u.depth,1);
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,raw.image);gl.uniform1i(blur.u.image,0);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,finished.f);
+  gl.useProgram(resolve.p);
+  gl.bindTexture(gl.TEXTURE_2D,bokeh.image);gl.uniform1i(resolve.u.image,0);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  return finished
+ }
+}
+</script>
+<script>'use strict';
+// Change the apparent height above the glass independently of the race's
+// water count, footprint and collision distances. Use the same scale for
+// the incoming bead and the neck it forms during a merge.
+const dropHeightScale=.80;
+
+// Resolve intersecting static footprints once per pane size. The biggest bead
+// survives. Keep the original random layout so resizing back is deterministic.
+function spaceBeads(){
+ const grid=new Map(),cell=18;
+ for(const g of [...grains].sort((a,b)=>b.r-a.r)){
+  const x=g.x*scaleX,y=g.y*scaleY,r=waterUnit()*g.r*Math.max(g.stretch,1);
+  const i=Math.floor(x/cell),j=Math.floor(y/cell);
+  g.covered=false;
+  for(let a=i-1;a<=i+1&&!g.covered;a++)for(let b=j-1;b<=j+1;b++){
+   const group=grid.get(a+4096*b);
+   if(group&&group.some(s=>(s.x-x)**2+(s.y-y)**2<(s.r+r)**2)){g.covered=true;break}
+  }
+  if(g.covered)continue;
+  const key=i+4096*j;
+  if(!grid.has(key))grid.set(key,[]);
+  grid.get(key).push({x,y,r})
+ }
+}
+// Indexed patches in the tangent plane. Each vertex sits on the cap's 3D
+// surface. Live racers have a denser lattice so the neck of a merge can move
+// independently of the incoming bead and the receding contact line.
+function buildWater(gl,program,projection,optics){
+ const water=program(projection+`
+ layout(location=0)in vec2 grid;
+ layout(location=1)in vec4 shape; // footprint centre, radius, orientation
+ layout(location=2)in vec4 skin;  // strain, contact height, seed, inertia
+ layout(location=3)in vec4 join;  // incoming centre relative to footprint, radius, bridge
+ out vec3 position,normal;
+ out float height,scale;
+ float cap(vec2 p,float h){
+  float d=dot(p,p),sphere=(1.+h*h)/(2.*h);
+  // Continue the slope below the pane so the contact line clips smoothly.
+  float edge=sqrt(max(.01,sphere*sphere-1.));
+  return sqrt(max(sphere*sphere-d,edge*edge))-(sphere-h)-max(0.,d-1.)/(2.*edge);
+ }
+ float surface(vec2 q){
+  float s=sin(shape.w),c=cos(shape.w);
+  vec2 p=mat2(c,-s,s,c)*q;
+  float front=p.x/skin.x;
+  p.x=front+.145*skin.w*(front*front-.21);
+  p.y*=sqrt(skin.x)*(1.-.185*skin.w*clamp(front,-1.,1.));
+  p.y+=skin.w*.06*front*front;
+  // Asymmetric pinning along the perimeter, anchored to each droplet.
+  float k=skin.z;
+  vec2 r=mat2(cos(k),sin(k),-sin(k),cos(k))*p;
+  float wobble=.018*sin(r.x*2.7+k)*sin(r.y*3.2)+.009*sin(5.*r.x-r.y+k)+.005*sin(5.*r.y-1.2);
+  p*=1.+wobble*min(1.,dot(p,p));
+  float h=cap(p,skin.y)/sqrt(skin.x);
+  if(join.z>.001){
+   float other=cap((q-join.xy)/join.z,.68*${dropHeightScale})*join.z;
+   float smoothness=max(.012,join.w*min(1.,join.z))*${dropHeightScale};
+   float bridge=max(0.,smoothness-abs(h-other));
+   h=max(h,other)+bridge*bridge/(4.*smoothness);
+  }
+  return h;
+ }
+ void main(){
+  float pad=max(1.0,skin.x)*1.13+.46*skin.w;
+  vec2 lo=min(vec2(-pad),join.xy-1.08*join.z);
+  vec2 hi=max(vec2(pad),join.xy+1.08*join.z);
+  vec2 q=mix(lo,hi,grid);
+  float h=surface(q);
+  vec2 step=vec2(.009,0.);
+  vec2 grad=vec2(surface(q+step)-surface(q-step),surface(q+step.yx)-surface(q-step.yx))/.018;
+  normal=normalize(vec3(-grad,1.));
+  height=h;scale=shape.z;
+  position=vec3(shape.xy+q*scale,max(0.,h)*scale);
+  gl_Position=projectPoint(position);
+ }`,optics+`
+ uniform sampler2D detail;
+ uniform float zoom;
+ in vec3 position,normal;
+ in float height,scale;
+ out vec4 color;
+ void main(){
+  vec3 n=normalize(normal),ray=normalize(position-eye);
+  // Air -> laminated glass -> water. The parallel interfaces cancel the
+  // intermediate angular deviation. Refract once more at the curved free side.
+  vec3 inside=refract(ray,vec3(0.,0.,-1.),1./1.333);
+  float c=clamp(dot(inside,n),0.,1.);
+  float tir=1.333*1.333*(1.-c*c);
+  float footprint=fwidth(height),spread=fwidth(tir);
+  if(height<.0002)discard;
+  // A pixel can span both sides of the critical angle. Continue along
+  // the tangent there instead of sampling the centre of the road texture
+  // when refract() returns a zero vector.
+  vec3 transmit=1.333*(inside-c*n)+n*sqrt(max(0.,1.-tir));
+  vec3 bounce=reflect(inside,n);
+  float radius=scale*zoom;
+  float small=1.-smoothstep(42.,78.,radius);
+  float band=.045+small*clamp(.95*spread,.07,.25);
+  float F=.0204+.9796*pow(1.-c,5.);
+  float edge=smoothstep(.99-band,.99+band,tir);
+  vec3 outer=environment(transmit);
+  // The bead acts as a tiny lens. Mix a sharper image of the same traffic
+  // into the refracted ray without sharpening the surrounding view.
+  vec2 sampleAt=.5+transmit.xy/(vec2(4.4,-2.475)*max(.03,transmit.z));
+  vec4 direct=texture(detail,sampleAt);
+  float inFrame=1.-smoothstep(.40,.49,max(abs(sampleAt.x-.5),abs(sampleAt.y-.5)));
+  vec3 detailColor=direct.rgb/max(.03,direct.a);
+  float clarity=mix(.23,.075,small)*inFrame*direct.a*smoothstep(3.,12.,scale);
+  outer=mix(outer,min(vec3(1.06),detailColor*detailColor/.09),clarity);
+  // In the band of total internal reflection the lens sees the dark cabin,
+  // the window trim and a reflection of the overcast sky.
+  vec3 inner=mix(vec3(.055,.078,.089),vec3(.19,.235,.253),smoothstep(-.18,.7,-bounce.y));
+  float window=smoothstep(.43,.87,bounce.y)*smoothstep(-.63,.38,bounce.z);
+  inner+=vec3(.32,.34,.35)*window;
+  // In a small image of a bead the dark return from the cabin shares
+  // pixels with the lit pane and diffuse sky. Keep the macro detail.
+  vec3 sky=environment(vec3(.05,-.61,.82));
+  vec3 pane=environment(ray);
+  vec3 fill=mix(pane,sky,.36);
+  inner=mix(inner,fill,.5*small);
+  vec3 col=mix(outer,inner,mix(F,1.,edge));
+  col+=vec3(.093,.085,.068)*smoothstep(.0,.75,n.y)*(1.-edge);
+  // Broad overcast light in the lower rim, with its colour sampled from
+  // the same sky as the road. Approximate the return after internal reflection.
+  float day=smoothstep(.0,.69,n.y);
+  col=mix(col,sky*.85,day*edge*.84);
+  float rim=smoothstep(.005,.14,height);
+  col*=.99-(.15-.11*small)*(1.-rim);
+  float glint=pow(max(dot(bounce,normalize(vec3(.29,-.59,-.75))),0.),14.);
+  col+=vec3(1.,.97,.91)*glint*.233;
+  col+=.075*pow(1.-rim,3.);
+  // Let the local light through the fine drops without feathering away
+  // the whole outline when a trail bead is only a couple of pixels across.
+  float fine=small*smoothstep(1.5,7.,radius);
+  col=mix(col,pane,.13*fine);
+  float a=smoothstep(.0,max(.001,mix(.39,1.15,fine)*footprint),height);
+  color=vec4(film(col,ray),a);
+ }`);
+ const batches=[];
+ for(const n of [6,14,34,84]){
+  const vao=gl.createVertexArray();gl.bindVertexArray(vao);
+  const uv=[],idx=[];
+  for(let y=0;y<=n;y++)for(let x=0;x<=n;x++){
+   uv.push(x/n,y/n);
+   if(x<n&&y<n){
+    const j=x+y*(n+1);idx.push(j,j+1,j+n+1,j+1,j+n+2,j+n+1)
+   }
+  }
+  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(uv),gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,8,0);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(idx),gl.STATIC_DRAW);
+  const buf=gl.createBuffer(),values=new Float32Array(12*12000);
+  gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,values.byteLength,gl.DYNAMIC_DRAW);
+  for(let i=1;i<=3;i++){
+   gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,4,gl.FLOAT,false,48,(i-1)*16);gl.vertexAttribDivisor(i,1)
+  }
+  batches.push({vao,buf,values,indices:idx.length,k:0})
+ }
+ function add(x,y,r,a,strain,h,key,inertia=0,jx=0,jy=0,jr=0,neck=0){
+  const zoom=lens.current.zoom;
+  const rad=r*zoom;
+  const batch=batches[rad<2.4?0:rad<7.8?1:rad<20&&!jr?2:3];
+  const v=batch.values;let i=batch.k;
+  v[i++]=x;v[i++]=y;v[i++]=r;v[i++]=a;
+  v[i++]=strain;v[i++]=h*dropHeightScale;v[i++]=key;v[i++]=inertia;
+  v[i++]=jx;v[i++]=jy;v[i++]=jr;v[i++]=neck;
+  batch.k=i
+ }
+ function draw(frame,view,setView){
+  const {racers,elapsed,settle,state,beads}=frame;
+  const unit=waterUnit();
+  const active=racers.filter(p=>p.live).map(p=>{
+   const [x,y]=project(...point(p.s,p.l));return {p,x,y,r:unit*Math.cbrt(p.volume)}
+  });
+  // Grain footprints are cached in simulation units. Filtering with the
+  // recorded collection time makes any instant of a replay reproducible.
+  const {right,downward,forward,eye,focal,ox,oy}=view;
+  function visible(x,y,r){
+   const dx=x-eye[0],dy=y-eye[1],dz=-eye[2];
+   const depth=dx*forward[0]+dy*forward[1]+dz*forward[2];
+   if(depth<=0)return false;
+   const k=focal/depth,m=2*r*k;
+   const sx=ox+k*(dx*right[0]+dz*right[2]),sy=oy+k*(dx*downward[0]+dy*downward[1]+dz*downward[2]);
+   return sx>=-m && sx<W+m && sy>=-m && sy<H+m
+  }
+  // Never draw a second outline under a drop. Compare footprints in
+  // glass coordinates even when the camera is well off-axis.
+  const objects=active.map(({x,y,r})=>({x,y,r}));
+  for(const b of beads)if(!b.taken){
+   const [x,y]=project(...point(b.s,b.l));
+   if(visible(x,y,7*unit))objects.push({x,y,r:6.9*unit})
+  }
+  function obscured(x,y,r){
+   for(const b of objects)if((b.x-x)**2+(b.y-y)**2<(b.r+r)**2)return true;
+   return false
+  }
+  for(const g of grains){
+   if(g.covered||(g.cleared&&g.collectedAt<=elapsed))continue;
+   const x=offsetX+g.x*scaleX,y=offsetY+g.y*scaleY;
+   if(!visible(x,y,g.r*unit)||obscured(x,y,g.r*unit))continue;
+   add(x,y,g.r*unit,g.angle,g.stretch,.72+.09*Math.sin(g.angle*5.),g.angle*9)
+  }
+  for(const b of beads)if(!b.taken){
+   const [x,y]=project(...point(b.s,b.l));
+   if(!visible(x,y,7))continue;
+   add(x,y,6.9*unit,1.57+.42*Math.sin(b.s),1.055+.045*Math.sin(b.s),.67+.048*Math.cos(b.l),b.l)
+  }
+  for(const owner of racers)for(const drop of owner.residue){
+   if(drop.gone)continue;
+   const [rx,ry,rr]=drop,[x,y]=project(rx,ry),r=rr*unit;
+   const cover=active.find(b=>(b.x-x)**2+(b.y-y)**2<(b.r+r)**2);
+   if(cover){
+    if(cover.p!==owner||drop.detached)drop.gone=true;
+    continue
+   }
+   drop.detached=true;
+   if(visible(x,y,r))add(x,y,r,.6*Math.sin(rx),1.08,.68,ry)
+  }
+  for(const {x,y,p,r} of active){
+   const now=elapsed+(state==='done'?.21-settle:0),age=now-(p.join?.at??-5);
+   const speed=Math.hypot(p.vx,p.vy),moving=state==='done'?settle/.21:1;
+   const lag=clamp(speed/73,0,1)*moving,reach=p.pull*moving;
+   const a=Math.atan2(p.vy*scaleY,p.vx*scaleX);
+   const dx=.10*reach-.052*lag;
+   const cx=x+Math.cos(a)*r*dx,cy=y+Math.sin(a)*r*dx;
+   let rr=r,jx=0,jy=0,jr=0,k=0;
+   const ring=Math.sin(age*40)*Math.exp(-age*10);
+   if(age>=0&&age<.215){
+    const f=1-(1-age/.215)**2;
+    const [bx,by]=project(p.join.x,p.join.y);
+    rr=p.join.before*unit+(r-p.join.before*unit)*f;
+    jx=(bx-cx)*(1-f)/rr;jy=(by-cy)*(1-f)/rr;
+    jr=unit*p.join.r*Math.cbrt(1-f)/rr;k=.31+.48*Math.sin(f*Math.PI)
+   }
+   add(cx,cy,rr,a,1.03+.125*lag+.068*reach+.093*ring,.64-.028*lag-.05*ring,
+       p.id==='08'?2.83:4.68,.83*lag,jx,jy,jr,k)
+  }
+  gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.depthFunc(gl.LESS);
+  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+  gl.useProgram(water.p);setView(water);gl.uniform1i(water.u.detail,2);
+  gl.uniform1f(water.u.zoom,view.zoom);
+  for(const q of batches){
+   if(!q.k)continue;
+   gl.bindVertexArray(q.vao);gl.bindBuffer(gl.ARRAY_BUFFER,q.buf);
+   gl.bufferSubData(gl.ARRAY_BUFFER,0,q.values,0,q.k);
+   gl.drawElementsInstanced(gl.TRIANGLES,q.indices,gl.UNSIGNED_SHORT,0,q.k/12);
+   q.k=0
+  }
+  gl.disable(gl.BLEND)
+ }
+ return draw
+}
+</script>
+<script>'use strict';
+function createGlassRenderer(){
+ function program(vs,fs){
+  const p=gl.createProgram();
+  for(const [type,source] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){
+   const shader=gl.createShader(type);
+   gl.shaderSource(shader,'#version 300 es\nprecision highp float;\n'+source);
+   gl.compileShader(shader);
+   if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader));
+   gl.attachShader(p,shader);gl.deleteShader(shader)
+  }
+  gl.linkProgram(p);
+  if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
+  const u={};
+  for(let i=0;i<gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i++){
+   const name=gl.getActiveUniform(p,i).name;u[name]=gl.getUniformLocation(p,name)
+  }
+  return {p,u}
+ }
+ function texture(w,h,depth=false,levels=1){
+  const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
+  gl.texStorage2D(gl.TEXTURE_2D,levels,depth?gl.DEPTH_COMPONENT24:gl.RGBA8,w,h);
+  for(const edge of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,edge,gl.CLAMP_TO_EDGE);
+  for(const filter of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,filter,depth?gl.NEAREST:gl.LINEAR);
+  if(levels>1)gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  return t
+ }
+ const projection=`
+ uniform vec3 eye,axisX,axisY,axisZ;
+ uniform vec4 lens;
+ vec4 projectPoint(vec3 p){
+  vec3 rel=p-eye;
+  float depth=dot(rel,axisZ);
+  vec2 aperture=vec2(dot(rel,axisX),dot(rel,axisY));
+  return vec4(aperture*lens.xy+depth*lens.zw,1.0002*depth-2.0002,depth);
+ }`;
+ const optics=`
+ uniform vec3 eye;
+ uniform sampler2D highway;
+ vec3 environment(vec3 d){
+  vec2 slope=d.xy/max(.02,d.z);
+  vec2 uv=vec2(.5)+slope/vec2(4.4,-2.475);
+  vec3 photo=texture(highway,uv).rgb;
+  float crest=smoothstep(-.26,.26,-d.y);
+  vec3 horizon=mix(vec3(.19,.225,.24),vec3(.73,.805,.85),crest);
+  float edge=smoothstep(.43,.55,max(abs(uv.x-.5),abs(uv.y-.5)));
+  return mix(photo,horizon,edge);
+ }
+ vec3 film(vec3 c,vec3 d){
+  vec3 q=fract(gl_FragCoord.xyx*vec3(.1031,.1030,.0973));
+  q+=dot(q,q.yzx+33.33);
+  float grain=fract((q.x+q.y)*q.z)-.5;
+  return c*vec3(.976,.993,1.)*(.92+.08*d.z)+grain*.021;
+ }`;
+ const freeway=buildFreeway(gl,program,texture);
+ const water=buildWater(gl,program,projection,optics);
+ const pane=program(projection+`
+ layout(location=0)in vec3 point;
+ out vec3 pos;
+ void main(){
+  pos=point;
+  gl_Position=projectPoint(pos);
+ }`,optics+`
+ in vec3 pos;
+ out vec4 color;
+ void main(){
+  vec3 ray=normalize(pos-eye);
+  vec3 glassRay=refract(ray,vec3(0.,0.,-1.),1./1.51);
+  vec3 outside=refract(glassRay,vec3(0.,0.,-1.),1.51);
+  float fresnel=.041+.959*pow(1.-abs(ray.z),5.);
+  vec3 cabin=mix(vec3(.072,.093,.10),vec3(.24,.285,.30),smoothstep(-.7,.28,ray.y));
+  float highlight=smoothstep(.30,.318,ray.y+.14*ray.x)*(1.-smoothstep(.318,.38,ray.y+.14*ray.x));
+  cabin+=.31*highlight;
+  vec3 c=mix(environment(outside),cabin,fresnel);
+  color=vec4(film(c,ray),1.);
+ }`);
+ const sheet=gl.createVertexArray();gl.bindVertexArray(sheet);
+ gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+ gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-9500,-9500,0,9500,-9500,0,-9500,9500,0,9500,9500,0]),gl.STATIC_DRAW);
+ gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);
+ function setView({u}){
+  const r=lens.current;
+  gl.uniform3fv(u.eye,r.eye);gl.uniform3fv(u.axisX,r.right);
+  gl.uniform3fv(u.axisY,r.downward);gl.uniform3fv(u.axisZ,r.forward);
+  gl.uniform4f(u.lens,2*r.focal/W,-2*r.focal/H,2*r.ox/W-1,1-2*r.oy/H);
+  gl.uniform1i(u.highway,0)
+ }
+ // Macro depth of field. Focus on the crown of the selected drop.
+ // Resolve depth from the actual meshed surface or the unoccluded pane.
+ const focus=program(`
+ out vec2 uv;
+ void main(){
+  uv=vec2(gl_VertexID==1?2.:0.,gl_VertexID==2?2.:0.);
+  gl_Position=vec4(uv*2.-1.,0.,1.);
+ }`,`
+ in vec2 uv;
+ uniform sampler2D frame,depth;
+ uniform vec3 invPlane;
+ uniform vec2 aperture;
+ out vec4 color;
+ void main(){
+  float z=texture(depth,uv).r;
+  float invZ=z>=1.?dot(vec3(uv,1.),invPlane):(1.0001-z)/1.0001;
+  float blur=min(10.,aperture.y*max(0.,abs(1.-aperture.x*invZ)-.049));
+  vec4 c=textureLod(frame,uv,0.);
+  if(blur>.26){
+   vec2 r=blur/vec2(textureSize(frame,0));
+   vec2 a=vec2(.49,.21);
+   float lod=max(0.,log2(blur*.49));
+   vec4 b=textureLod(frame,uv,lod)*2.;
+   for(int i=0;i<12;i++){
+    b+=textureLod(frame,uv+r*a,lod);
+    a=mat2(-.73737,.67549,-.67549,-.73737)*a*1.062;
+   }
+   c=mix(c,b/14.,smoothstep(.26,1.,blur));
+  }
+  color=c;
+ }`);
+ const full=gl.createVertexArray();
+ let shot;
+ function prepareShot(w,h){
+  if(shot&&shot.w===w&&shot.h===h)return;
+  if(shot){
+   gl.deleteFramebuffer(shot.f);gl.deleteTexture(shot.color);gl.deleteTexture(shot.z)
+  }
+  shot={f:gl.createFramebuffer(),w,h,color:texture(w,h,false,Math.min(4,1+Math.floor(Math.log2(Math.max(w,h))))),z:texture(w,h,true)};
+  gl.bindFramebuffer(gl.FRAMEBUFFER,shot.f);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,shot.color,0);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,shot.z,0);
+  shot.ready=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE
+ }
+ function develop({right,downward,forward,eye,focal,zoom,ox,oy}){
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.disable(gl.DEPTH_TEST);
+  gl.useProgram(focus.p);gl.bindVertexArray(full);
+  gl.bindTexture(gl.TEXTURE_2D,shot.color);gl.generateMipmap(gl.TEXTURE_2D);gl.uniform1i(focus.u.frame,0);
+  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,shot.z);gl.uniform1i(focus.u.depth,1);
+  gl.activeTexture(gl.TEXTURE0);
+  const a=right[2]/focal,b=downward[2]/focal,d=-eye[2];
+  gl.uniform3f(focus.u.invPlane,W*a/d,-H*b/d,(forward[2]-ox*a+(H-oy)*b)/d);
+  const diameter=Math.min(28,shot.h*.017)*Math.min(1,(zoom-1)*.45);
+  gl.uniform2f(focus.u.aperture,focal/zoom+3*waterUnit()*dropHeightScale,diameter);
+  gl.drawArrays(gl.TRIANGLES,0,3)
+ }
+ function draw(frame,cam){
+  const view=cam||lens.live(frame);
+  const backdrop=freeway(view,frame);
+  if(view.zoom>1.25)prepareShot(gl.canvas.width,gl.canvas.height);
+  const macro=view.zoom>1.25&&shot?.ready;
+  gl.bindFramebuffer(gl.FRAMEBUFFER,macro?shot.f:null);
+  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,backdrop.detail);
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,backdrop.image);
+  gl.viewport(0,0,gl.canvas.width,gl.canvas.height);
+  gl.depthMask(true);gl.clearColor(.35,.42,.46,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  // The transparent sheet does not occlude the wet surface outside.
+  gl.disable(gl.DEPTH_TEST);gl.depthMask(false);
+  gl.useProgram(pane.p);setView(pane);gl.bindVertexArray(sheet);
+  gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+  water(frame,view,setView);
+  if(macro)develop(view)
+ }
+ return {draw}
+}
+</script>
+<script>'use strict';
+// The pointer stays under the number. Only the attached status flag opens.
+const quietTags=matchMedia('(prefers-reduced-motion: reduce)');
+let clingSince=null;
+function drawNumberTag(p,x,y,z,side,radius){
+ const me=p===racers[0],clinging=me&&pressed.has('cling');
+ const gap=Math.max(0,radius-11);
+ ctx.save();ctx.translate(x,y);ctx.scale(tag,tag);
+ let width=0,progress=0,dx=Infinity,dy=Infinity;
+ if(me&&!clinging)clingSince=null;
+ if(clinging){
+  clingSince??=elapsed;
+  progress=quietTags.matches?1:1-Math.pow(1-clamp((elapsed-clingSince+.016)/.10,0,1),3);
+  ctx.font='800 '+Math.max(11.5,10*W/(innerWidth*tag))+'px "Helvetica Neue", Arial, sans-serif';
+  if('letterSpacing' in ctx)ctx.letterSpacing='.45px';
+  width=Math.ceil(ctx.measureText('CLINGING').width)+20;
+  if(racers[1].live){
+   const [ox,oy]=lens.onDrop(racers[1]);
+   dx=(ox-x)/tag;dy=(oy-y)/tag
+  }
+ }
+ // Side-mounted tags extend away from the drop. Leave room for the entire
+ // flag before choosing a side, including when the macro camera is active.
+ const left=x/tag,right=(W-x)/tag;
+ if(side){
+  z=me?1:-1;
+  const need=72+gap+width;
+  if(left<need)z=1;
+  if(right<need)z=-1;
+  // If the drops are level, leave the other number and both drops clear.
+  if(clinging&&(Math.max(left,right)<need||(Math.abs(dy)<36&&Math.abs(dx)<need+72))){
+   side=false;z=dy>=0?-1:1
+  }
+ }
+ if(!side){
+  if(y<(60+gap)*tag)z=1;
+  if(H-y<(60+gap)*tag)z=-1
+ }
+ const yellow='#ffcf36';
+ if(side)ctx.rotate(-Math.PI/2);
+ ctx.translate(0,z*gap);
+ ctx.fillStyle=me?yellow:'#151b22';
+ ctx.beginPath();ctx.moveTo(-8,29*z);ctx.lineTo(0,20*z);ctx.lineTo(8,29*z);ctx.fill();
+ if(side)ctx.rotate(Math.PI/2);
+ ctx.translate(side?48*z:0,side?0:43*z);
+ ctx.textAlign='center';
+ if(clinging){
+  let dir=side?z:1;
+  if(!side){
+   if(Math.abs(dy-z*(43+gap))<28&&dx>0&&dx<width+44)dir=-1;
+   if(left<width+24)dir=1;
+   if(right<width+24)dir=-1
+  }
+  ctx.save();
+  ctx.translate(dir*18,0);
+  ctx.beginPath();ctx.rect(0,-13,dir*width*progress,26);ctx.clip();
+  ctx.fillStyle='#101820';
+  ctx.beginPath();ctx.moveTo(0,-13);ctx.lineTo(dir*width,-13);
+  ctx.lineTo(dir*(width-5),13);ctx.lineTo(0,13);ctx.fill();
+  ctx.fillStyle=yellow;ctx.fillText('CLINGING',dir*(width/2-1),4);
+  ctx.restore()
+ }
+ ctx.beginPath();ctx.roundRect(-19,-13,38,26,1);ctx.fill();
+ ctx.fillStyle=me?'#0f2532':'#fff';ctx.font='bold 19px "DIN Alternate", Arial, sans-serif';
+ if('letterSpacing' in ctx)ctx.letterSpacing='0px';
+ ctx.fillText(p.id,0,7);ctx.restore()
+}
+</script>
+<script>'use strict';
+// Inside the left rear door, looking out. The long upper curve follows
+// the roof toward the rear pillar. The front door post is nearly upright.
+// Cache the trim on its own layer, in the margins outside the racing area.
+let trimKey='';
+function fitTrim(w,h,pad,finish){
+ const canvas=$('trim'),vertical=down();
+ const key=[w,h,pad.top,pad.bottom,pad.side,vertical,devicePixelRatio].join('/');
+ if(key===trimKey)return;
+ trimKey=key;
+ const d=Math.min(2,Math.max(1,devicePixelRatio),3584/Math.max(w,h));
+ canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);
+ const c=canvas.getContext('2d');
+ c.scale(canvas.width/w,canvas.height/h);
+ const u=clamp(Math.min(w/1100,h/700),.56,1.45);
+ const left=vertical?11*u:Math.min(5*u,finish*.16);
+ const right=w-Math.min(13*u,pad.side*.35);
+ const sill=h-(vertical?Math.min(4*u,finish*.15):Math.min(20*u,pad.bottom*.28));
+ const rear=Math.min(pad.top*.91,h*.18),front=rear*.54;
+ const roof=10*u;
+ const corner=Math.min(15*u,(h-sill)*.7);
+ const glass=new Path2D();
+ glass.moveTo(left,rear);
+ glass.bezierCurveTo(left+3*u,rear*.49,w*.16,roof+12*u,w*.48,roof);
+ glass.bezierCurveTo(w*.64,roof-6*u,w*.78,roof-4*u,w*.91,roof+3*u);
+ glass.bezierCurveTo(right-24*u,roof+5*u,right-5*u,roof+9*u,right-3*u,front);
+ glass.quadraticCurveTo(right,h*.53,right,sill-corner);
+ glass.quadraticCurveTo(right,sill,right-corner,sill);
+ glass.lineTo(left+corner,sill);
+ glass.quadraticCurveTo(left,sill,left,sill-corner);
+ glass.closePath();
+ const outside=new Path2D(glass);
+ outside.rect(-1,-1,w+2,h+2);
+ c.clip(outside,'evenodd');
+ const gradient=(x0,y0,x1,y1,stops)=>{
+  const g=c.createLinearGradient(x0,y0,x1,y1);
+  for(const [at,color] of stops)g.addColorStop(at,color);
+  return g
+ };
+ // Light grey headliner in diffuse daylight. A small recess separates the
+ // fabric-covered pillar from the dark rubber that touches the glass.
+ c.fillStyle=gradient(0,0,w*.045,rear,[[0,'#afafab'],[.44,'#96999a'],[1,'#777f84']]);
+ c.fillRect(0,0,w,h);
+ const bands=[
+  [22,'#a1a5a5'],[19,'#aaaeae'],[17,'#b5baba'],[15,'#939b9e'],
+  [13,'#757c7f'],[11,'#565e61'],[9.5,'#2e3538'],[8,'#444b4e'],
+  [6,'#535a5c'],[4.5,'#393f42'],[2,'#242a2c']
+ ];
+ for(const [thickness,color] of bands){
+  c.lineWidth=2*u*thickness;c.strokeStyle=color;c.stroke(glass)
+ }
+ // A felt wiper runs straight across the top of the door card.
+ if(!vertical){
+  c.fillStyle=gradient(0,sill,0,h,[[0,'#22282a'],[.10,'#444b4e'],[.17,'#687174'],
+    [.26,'#3f4547'],[.34,'#292f30'],[.43,'#737b7d'],[.61,'#8b9192'],[1,'#63686a']]);
+  c.fillRect(0,sill,w,h-sill);
+ }
+ // Uneven bounce along the moulding and fine grain on the soft surfaces.
+ c.fillStyle=gradient(0,0,w,h*.15,[[0,'#131c231d'],[.19,'#e1f2ff16'],
+  [.55,'#1c272e1e'],[.86,'#cfebfa10'],[1,'#0b11171c']]);
+ c.fillRect(0,0,w,h);
+ const grain=document.createElement('canvas');
+ grain.width=grain.height=128;
+ const g=grain.getContext('2d'),tile=g.createImageData(128,128),roll=randomStream(975);
+ for(let i=0;i<tile.data.length;i+=4){
+  tile.data[i]=tile.data[i+1]=tile.data[i+2]=roll()<.53?0:255;
+  tile.data[i+3]=roll()*24
+ }
+ g.putImageData(tile,0,0);
+ c.fillStyle=c.createPattern(grain,'repeat');c.fillRect(0,0,w,h)
+}
+</script>
+<script>'use strict';
 const $=id=>document.getElementById(id), tv=window.raceTV;
 const gl=$('glass').getContext('webgl2',{alpha:false,antialias:false}), ctx=$('ink').getContext('2d');
 let W=1440,H=740,tag=1,seal=51;
 if(!gl){$('error').hidden=false;throw Error('WebGL2 required')}
-function off(w=W,h=H){const el=document.createElement('canvas');el.width=w;el.height=h;return el.getContext('2d')}
-const wet=off(),base=off(),sky=off(2400,740);
-let seed=72413;function rand(){seed=seed*16807%2147483647;return seed/2147483647}
-function scenery(){
- const g=sky.createLinearGradient(0,0,0,740);
- [ [0,'#b3c7d7'],[.33,'#dde8ed'],[.58,'#91a5ac'],[.85,'#465c63'],[1,'#293a43'] ].forEach(([s,c])=>g.addColorStop(s,c));
- sky.fillStyle=g;sky.fillRect(0,0,2400,740);
- sky.filter='blur(30px)';
- for(let i=0;i<80;i++){
-   let x=rand()*2400,h=100+rand()*270;
-   sky.fillStyle=['#38545a88','#536a6faa','#30494999','#566c6888'][i%4];
-   const treeWidth=42+rand()*125;for(let dx of [-2400,0,2400]){
-    sky.beginPath();sky.ellipse(x+dx,505,treeWidth,h,.1,0,7);sky.fill()
-   }
- }
- sky.filter='blur(12px)';sky.fillStyle='#b0b9bf95';sky.fillRect(-100,558,2600,35);
- sky.fillStyle='#162b34b0';sky.fillRect(-100,607,2600,12);
- for(let x=0;x<2400;x+=480)sky.fillRect(x+180,589,24,120);
- sky.filter='blur(21px)';
- for(let i=0;i<15;i++){sky.fillStyle=i%4?'#ffedc659':'#ffa07340';sky.beginPath();sky.arc(90+2200*rand(),380+155*rand(),10+rand()*24,0,7);sky.fill()}
- sky.filter='none'
-}
-scenery();
-const program=gl.createProgram();
-function shader(kind,code){
- const s=gl.createShader(kind);gl.shaderSource(s,'#version 300 es\n'+code);gl.compileShader(s);
- if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));gl.attachShader(program,s)
-}
-shader(gl.VERTEX_SHADER,`out vec2 uv;
-void main(){vec2 p=vec2(gl_VertexID==1 ? 2.:0.,gl_VertexID==2 ? 2.:0.);uv=vec2(p.x,1.-p.y);gl_Position=vec4(p*2.-1.,0.,1.);}`)
-shader(gl.FRAGMENT_SHADER,`precision highp float;
-in vec2 uv;out vec4 color;uniform sampler2D film,road;uniform float travel,brake;
-uniform vec4 cameraRect;
-uniform float opticalScale;
-vec3 world(vec2 p){
- vec2 size=vec2(textureSize(film,0));
- float aspect=size.x/size.y;
- vec3 b=texture(road,vec2(p.x*aspect*(740./2400.)+travel,clamp(p.y,.01,.99))).rgb;
- vec2 q=(p-vec2(.235,.623))*vec2(aspect,1.0);q.x=abs(q.x)-.11;
- b+=brake*vec3(.8,.08,.022)*(exp(-dot(q,q)*340.)+.34*exp(-dot(q,q)*66.));return b;
-}
-void main(){
- vec2 pixel=1./vec2(textureSize(film,0));
- vec2 scene=cameraRect.xy+uv*cameraRect.zw;
- float stride=max(1.,opticalScale*.49);
- vec2 u=vec2(pixel.x*stride,0.),v=vec2(0.,pixel.y*stride);
- float h=texture(film,uv).r;
- float dx=texture(film,uv+u).r-texture(film,uv-u).r;
- float dy=texture(film,uv+v).r-texture(film,uv-v).r;
- vec2 m=vec2(dx,dy)*(7.4*opticalScale/stride);vec3 n=normalize(vec3(m,1.0));
- vec3 col=world(scene);
- if(h>.002){
-  vec3 lens=world(scene*.20+vec2(.42,.39)+n.xy*vec2(.58,.75));
-  float rim=smoothstep(.49,.95,length(n.xy));
-  lens*=1.-.69*rim;
-  lens+=.36*pow(max(dot(n,normalize(vec3(.38,-.64,.82))),0.),23.);
-  lens+=vec3(.71,.79,.78)*.48*pow(max(-n.y,0.),4.);
-  col=mix(col,lens,smoothstep(.0,.035,h)*.98);
- }
- float grain=fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.32,78.71)))*43758.);
- color=vec4(col+(.5-grain)*.018,1.);
-}`);
-gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);
-function bind(i,name,img){
- const tex=gl.createTexture();gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,tex);
- gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
- gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,i?gl.REPEAT:gl.CLAMP_TO_EDGE);
- gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
- gl.uniform1i(gl.getUniformLocation(program,name),i);
- gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img.canvas)
-}
-bind(1,'road',sky);bind(0,'film',wet);
-const uTravel=gl.getUniformLocation(program,'travel'),uBrake=gl.getUniformLocation(program,'brake');
-const uRect=gl.getUniformLocation(program,'cameraRect'),uScale=gl.getUniformLocation(program,'opticalScale');
-gl.uniform4f(uRect,0,0,1,1);gl.uniform1f(uScale,1);
-const liveStops=[0,.28,.54,.73,.86,.96,1];
-const macroStops=Array.from({length:37},(_,i)=>Math.sin(i*Math.PI/72));
-let surfaceStops=liveStops;
-// Change the optical field of view before rasterizing the height map. The
-// rain is rebuilt from its original geometry at the new pixel density.
-function setGlassView(camera=null,width=W,height=H,at=Infinity){
- surfaceStops=camera?macroStops:liveStops;
- const {x,y,w,h}=camera||{x:0,y:0,w:W,h:H};
- for(const canvas of [gl.canvas,base.canvas,wet.canvas]){
-  if(canvas.width!==width)canvas.width=width;
-  if(canvas.height!==height)canvas.height=height;
- }
- gl.viewport(0,0,width,height);
- gl.uniform4f(uRect,x/W,y/H,w/W,h/H);gl.uniform1f(uScale,width/w);
- gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,width,height,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
- for(const layer of [base,wet])layer.setTransform(width/w,0,0,height/h,-x*width/w,-y*height/h);
- speckle(at)
-}
-function dome(c,x,y,r,angle=0,stretch=1){
- c.save();c.translate(x,y);c.rotate(angle);c.scale(stretch,1);
- const g=c.createRadialGradient(0,0,0,0,0,r);
- const k=Math.min(242,26+r*15);
- for(let t of surfaceStops)g.addColorStop(t,'rgb('+Math.round(k*(1-t*t)**.65)+',0,0)');
- c.fillStyle=g;c.fillRect(-r,-r,2*r,2*r);c.restore()
-}
-// Small droplets are real, removable objects. The static canvas is a cache.
+const lens=createLens(),glass3D=createGlassRenderer();
+
+// Small droplets are real, removable objects. The mesh uses their collection times during replays.
 // Positions live on the glass, so a change of viewport can't bring a drop back.
 let grains=[],nearby=new Map(),course;
 function makeGrains(key){
@@ -1089,26 +1916,17 @@ function makeGrains(key){
   nearby.get(tile).push(g)
  }
 }
-function speckle(at=Infinity){
- base.fillStyle='black';base.fillRect(0,0,W,H);
- for(const g of grains){
-  if(g.cleared&&g.collectedAt<=at)continue;
-  const [x,y]=project(g.x,g.y);
-  if(x>-6&&x<W+6&&y>-6&&y<H+6)dome(base,x,y,g.r,g.angle,g.stretch)
- }
-}
+
 // The specks join silently. Only the bigger pickup beads affect the meter.
 function sweep(p,x,y){
- const r=Math.cbrt(p.volume)*(1+p.pull*.1);
- const dx=(r+6)/scaleX,dy=(r+6)/scaleY;
+ const unit=waterUnit(),r=unit*Math.cbrt(p.volume)*(1+p.pull*.1);
+ const dx=(r+6*unit)/scaleX,dy=(r+6*unit)/scaleY;
  for(let j=Math.floor((y-dy)/48);j<=Math.floor((y+dy)/48);j++)
  for(let i=Math.floor((x-dx)/48);i<=Math.floor((x+dx)/48);i++){
   const tile=nearby.get(j*128+i);
   if(!tile)continue;
   for(const g of tile){
-   if(g.cleared||((x-g.x)*scaleX)**2+((y-g.y)*scaleY)**2>(r+g.r*Math.max(1,g.stretch))**2)continue;
-   const [u,v]=project(g.x,g.y),pad=Math.ceil(g.r*Math.max(1,g.stretch))+1;
-   base.fillRect(Math.floor(u)-pad,Math.floor(v)-pad,2*pad+1,2*pad+1);
+   if(g.cleared||((x-g.x)*scaleX)**2+((y-g.y)*scaleY)**2>(r+unit*g.r*Math.max(1,g.stretch))**2)continue;
    g.cleared=true;g.collectedAt=elapsed
   }
  }
@@ -1118,25 +1936,25 @@ function sweep(p,x,y){
 let scaleX=1,scaleY=1,offsetX=0,offsetY=0;
 function project(x,y){return [offsetX+x*scaleX,offsetY+y*scaleY]}
 function fitPane(){
- if(!tv){seal=down()?36:51;speckle();return}
+ if(!tv){seal=down()?36:51;spaceBeads();return}
  const {width,height}=$('glass').getBoundingClientRect();
  if(!width||!height)return;
- const density=Math.min(2.4,Math.sqrt(1420000/(width*height)),3584/Math.max(width,height));
+ const density=Math.min(2.4,Math.sqrt(2800000/(width*height)),3584/Math.max(width,height));
  const wide=Math.round(width*density),tall=Math.round(height*density);
  if(W!==wide||H!==tall){
   W=wide;H=tall;
-  for(const c of [$('glass'),$('ink'),base.canvas,wet.canvas]){c.width=W;c.height=H}
+  for(const c of [$('glass'),$('ink')]){c.width=W;c.height=H}
   gl.viewport(0,0,W,H);
-  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,wet.canvas);
  }
  tag=clamp(Math.min(width/1330,height/690),.74,1.3)*density;
  seal=Math.round(clamp(width*.025,18,46)*density);
  const pad=tv.margins(down());
  const left=down()?pad.side*density:seal,right=pad.side*density;
  const top=pad.top*density,bottom=down()?seal:pad.bottom*density;
+ fitTrim(width,height,pad,seal/density);
  scaleX=(W-left-right)/1344;scaleY=(H-top-bottom)/668;
  offsetX=left-51*scaleX;offsetY=top-(down()?36:35)*scaleY;
- speckle()
+ spaceBeads()
 }
 let priorLeader,settle=0,mode='jam',state,t,elapsed,travel,racers,beads,pressed=new Set(),last=0,bank=0,records={},said=new Set(),braking=0;
 const down=()=>mode==='down',clamp=(v,a,b)=>Math.max(a,Math.min(v,b));
@@ -1289,7 +2107,7 @@ function direct(a,d,w,jam,step){
 }
 function reset(key,fixedRival){
  // A fixed matchup is used by offline exports and regression tests only.
- practice=!!entry(fixedRival);
+ lens.reset();practice=!!entry(fixedRival);
  opponent=practice?entry(fixedRival):drawRival();
  if(!Number.isInteger(key))key=newSeed();
  audio?.stop();until=0;lastCall=currentTake='';contactAt=-1;clung=false;numberSpoken=0;
@@ -1441,71 +2259,27 @@ function raceStep(step){
  if(elapsed>=55)return finish('void',false);
  direct(a,d,w,jam,step);
 }
-// Replays pass recorded frames through the same shader as live racing.
-function paintWater({racers,beads,elapsed,travel,braking,state,settle}){
- wet.save();wet.resetTransform();wet.drawImage(base.canvas,0,0);wet.restore();
- wet.globalCompositeOperation='lighter';
- for(let b of beads)if(!b.taken)dome(wet,...project(...point(b.s,b.l)),6.9,Math.sin(b.s),1.10);
- const now=elapsed+(state==='done'?.21-settle:0);
- // Paint every trail below every racer. Once a detached bead is swept
- // up it stays gone, even after the other racer has been absorbed.
- const bodies=racers.filter(p=>p.live).map(p=>{
-  const [x,y]=project(...point(p.s,p.l));return {p,x,y,r:Math.cbrt(p.volume)}
- });
- for(const owner of racers)for(const drop of owner.residue){
-  if(drop.gone)continue;
-  const [rx,ry,rr]=drop,[tx,ty]=project(rx,ry);
-  const cover=bodies.find(b=>(b.x-tx)**2+(b.y-ty)**2<(b.r+rr)**2);
-  if(cover){
-   if(cover.p!==owner||drop.detached)drop.gone=true;
-   continue
-  }
-  drop.detached=true;dome(wet,tx,ty,rr)
- }
- for(const {p,x,y,r} of bodies){
-  const angle=Math.atan2(p.vy*scaleY,p.vx*scaleX),speed=Math.hypot(p.vx,p.vy);
-  // During a hold stretch only the leading edge. As the head slips, the rear lags.
-  const moving=state==='done'?settle/.21:1;
-  const lag=r*.17*clamp(speed/66,0,1)*moving,reach=r*.10*p.pull*moving;
-  const b=p.join;
-  let rest=r;
-  if(b&&now-b.at<.16){
-   const f=1-(1-(now-b.at)/.16)**3;
-   const [bx,by]=project(b.x,b.y);
-   const xx=x+(bx-x)*(1-f),yy=y+(by-y)*(1-f);
-   rest=b.before+(r-b.before)*f;
-   dome(wet,xx,yy,b.r*(1-.87*f));
-   dome(wet,(x+xx)/2,(y+yy)/2,Math.min(rest,b.r)*.65*(1-f)+.01);
-  }
-  // A continuous surface, even if a pickup or a trail is underneath.
-  const cx=x+(reach-lag)*Math.cos(angle),cy=y+(reach-lag)*Math.sin(angle);
-  wet.save();wet.beginPath();wet.ellipse(cx,cy,rest+reach+lag,rest,angle,0,2*Math.PI);wet.clip();
-  wet.globalCompositeOperation='source-over';
-  dome(wet,cx,cy,rest,angle,1+(reach+lag)/rest);
-  wet.restore();
- }
- wet.globalCompositeOperation='source-over';
- gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,wet.canvas);
- gl.uniform1f(uTravel,travel);gl.uniform1f(uBrake,braking);gl.drawArrays(gl.TRIANGLES,0,3);
-}
+
 function draw(){
  if(window.cupBroadcast?.reviewing){window.cupBroadcast.paint();return}
  const a=racers[0],w=pace(),jam=mode==='jam';
  for(const p of racers)if(p.live)sweep(p,...point(p.s,p.l));
- paintWater({racers,beads,elapsed,travel,braking,state,settle});
+ glass3D.draw({racers,beads,elapsed,travel,braking,state,settle});
  ctx.clearRect(0,0,W,H);
- ctx.save();if(down()){ctx.translate(0,H);ctx.rotate(-Math.PI/2)}
+ ctx.save();lens.sealTransform(ctx);
  const end=seal,span=down()?W:H;
- ctx.fillStyle='#0b1720';ctx.fillRect(0,0,end,span);
+ ctx.fillStyle='#0b1720';ctx.fillRect(-W-H,-W-H,end+W+H,span+2*(W+H));
  ctx.fillStyle='#4c606d';ctx.fillRect(end-6,0,2,span);
- for(let i=0;i<span;i+=22){ctx.fillStyle='#d2dde6';ctx.fillRect(end-2,i,2,10)}
+ for(let i=-22*Math.ceil((W+H)/22);i<span+W+H;i+=22){ctx.fillStyle='#d2dde6';ctx.fillRect(end-2,i,2,10)}
  ctx.translate(tv?(end-4)*.5:end-(down()?23:14),span*.5);
  ctx.rotate(down()?Math.PI/2:-Math.PI/2);ctx.fillStyle='#fff';ctx.textAlign='center';
  ctx.font='bold '+(tv?Math.min(15*tag,seal*.54):17)+'px monospace';
  if(tv)ctx.textBaseline='middle';
  ctx.fillText('F I N I S H',0,0);ctx.restore();
  for(const p of racers)if(p.live){
-  let [x,y]=project(...point(p.s,p.l)),me=p===a;
+  let [x,y]=lens.onDrop(p),me=p===a;
+  const radius=lens.radius(p);
+  if(x < 0 || x > W || y < 0 || y > H)continue;
   if(tv&&$('settings').open){
    const panel=$('settings').getBoundingClientRect();
    if((x+65*tag)*innerWidth/W>panel.left&&(y+58*tag)*innerHeight/H>panel.top&&
@@ -1514,28 +2288,17 @@ function draw(){
   let z=y<80*tag?1:-1;
   // On a short window the tags can collide before the drops do.
   const other=racers[me?1:0];
-  const near=tv?Math.abs(p.s-other.s)*3.36*scaleX<52*tag&&Math.abs(p.l-other.l)*3.04*scaleY<78*tag:
+  const near=lens.close?false:tv?Math.abs(p.s-other.s)*3.36*scaleX<52*tag&&Math.abs(p.l-other.l)*3.04*scaleY<78*tag:
    Math.abs(p.s-other.s)<17&&Math.abs(p.l-other.l)<32;
   if(!down()&&other.live&&near){
    z=p.l>other.l?1:-1;
    if(y<66*tag)z=1;if(y>H-64*tag)z=-1;
   }
   if(tv&&!down()&&p.l<27)z=1;
-  ctx.save();ctx.translate(x,y);ctx.scale(tag,tag);
-  if(me&&pressed.has('cling')){ctx.strokeStyle='white';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,22,0,Math.PI*2);ctx.stroke()}
   const side=down()||mode==='jam'&&w<.65&&x<W-85*tag;
-  if(side){
-   z=me?1:-1;
-   if(x<72*tag)z=1;if(x>W-72*tag)z=-1;
-   ctx.rotate(-Math.PI/2)
-  }
-  ctx.fillStyle=me?'#ffcf36':'#151b22';
-  ctx.beginPath();ctx.moveTo(-8,29*z);ctx.lineTo(0,20*z);ctx.lineTo(8,29*z);ctx.fill();
-  if(side){ctx.rotate(Math.PI/2);ctx.translate(48*z,0);z=0}
-  ctx.beginPath();ctx.roundRect(-19,43*z-13,38,26,1);ctx.fill();
-  ctx.fillStyle=me?'#0f2532':'#fff';ctx.font='bold 19px "DIN Alternate", Arial, sans-serif';ctx.textAlign='center';ctx.fillText(p.id,0,43*z+7);ctx.restore()
+  drawNumberTag(p,x,y,z,side,radius/tag)
  }
- const action=a.pin?'SILL':a.run?'STREAK':pressed.has('cling')?'CLING':'';
+ const action=a.pin?'SILL':a.run?'STREAK':pressed.has('cling')?'CLINGING':'';
  if(tv)tv.update(action);
  else $('water').textContent='08  '+a.m+'/7   '+action+(racers[1].live?'   ·   '+opponent.id+' '+opponent.name+'  '+racers[1].m+'/7':'');
  $('car').textContent=state==='done'?'Result':state==='paused'?'Paused':down()?'Parked ↓':jam&&t>=course.warning&&t<course.brake?'Brake lights':w===0?'Stopped ↓':w<1?(t<course.stop?'Braking':'Restart'):'Freeway ←';
@@ -1544,6 +2307,7 @@ function draw(){
  for(let id of ['low','high','cling'])$(id).classList.toggle('active',pressed.has(id))
 }
 function flow(now){
+ if(lens.animate(now)&&state!=='running'&&!window.cupBroadcast?.reviewing)draw();
  if(state==='running'){
   bank+=Math.min(.10,(now-last)*.001);
   while(bank>=1/120&&state==='running'){tick(1/120);bank-=1/120}
@@ -1614,7 +2378,7 @@ if(tv){
  const viewObserver=new ResizeObserver(()=>{fitPane();draw()});
  viewObserver.observe($('glass'))
 }
-reset();requestAnimationFrame(flow);
+lens.bind();reset();requestAnimationFrame(flow);
 initSound();
 </script>
 
@@ -1933,21 +2697,7 @@ initSound();
   }
   waitId=requestAnimationFrame(wait)
  }
- function camera(){
-  const pts=clip.still.racers.map(p=>project(...point(p.s,p.l)));
-  const both=clip.merge||clip.kind==='pass'||clip.tie;
-  const focus=both?pts[0].map((v,i)=>(v+pts[1][i])/2):pts[clip.winner].slice();
-  if(clip.drop){
-   const target=project(...point(...clip.drop));
-   for(let i=0;i<2;i++)focus[i]=target[i]*.75+focus[i]*.25
-  }
-  let zoom=clamp(Math.min(W,H)/245,1.55,3.95);
-  if(both)zoom=Math.min(zoom,Math.max(1,W*.68/(Math.abs(pts[0][0]-pts[1][0])+38)),
-    Math.max(1,H*.52/(Math.abs(pts[0][1]-pts[1][1])+38)));
-  const w=W/zoom,h=H/zoom;
-  const x=clamp(focus[0]-w*.51,0,W-w),y=clamp(focus[1]-h*.48,0,H-h);
-  return {x,y,w,h,zoom,map:([u,v])=>[(u-x)*zoom,(v-y)*zoom]}
- }
+
  function stroke(draw,progress,width=5){
   if(progress<=0)return;
   const pts=[];
@@ -1974,7 +2724,7 @@ initSound();
   const q=fraction(now,holdAt,holdAt+.88),q2=fraction(now,holdAt+.81,holdAt+1.7);
   if(q===0||now>clip.release)return;
   const frame=clip.still;
-  const xy=frame.racers.map(p=>c.map(project(...point(p.s,p.l))));
+  const xy=frame.racers.map(p=>lens.onDrop(p));
   const pen=clamp(Math.min(W,H)/825,.77,1.55);
   pencil.save();pencil.globalAlpha=1-fraction(now,clip.release-.27,clip.release);
   pencil.shadowBlur=4;pencil.shadowColor='#020e177d';pencil.shadowOffsetY=3;
@@ -1983,7 +2733,8 @@ initSound();
   const width=W/pen,height=H/pen;
   if(clip.merge){
    const [a,b]=coords,x=(a[0]+b[0])/2,y=(a[1]+b[1])/2;
-   const rx=Math.max(75,Math.abs(a[0]-b[0])/2+67),ry=Math.max(80,Math.abs(a[1]-b[1])/2+66);
+   const margin=Math.max(66,Math.max(...frame.racers.map(p=>lens.radius(p)))/pen+27);
+   const rx=Math.max(75,Math.abs(a[0]-b[0])/2+margin),ry=Math.max(80,Math.abs(a[1]-b[1])/2+margin);
    circle(x,y,rx,ry,q);
    // Callouts use the last separate water totals, even when the winning
    // meter is already at seven on the live scoreboard.
@@ -2002,7 +2753,7 @@ initSound();
     if(!q2)continue;
     pencil.save();pencil.globalAlpha*=q2;
     const angle=Math.atan2(by-pt[1],bx-pt[0]);
-    const edge=12+Math.cbrt(frame.racers[i].volume)*c.zoom/pen;
+    const edge=12+lens.radius(frame.racers[i])/pen;
     const tx=pt[0]+edge*Math.cos(angle),ty=pt[1]+edge*Math.sin(angle);
     arrow(tx,ty,bx-tx,by-ty,q2);
     pencil.translate(bx,by);
@@ -2016,8 +2767,8 @@ initSound();
     pencil.restore()
    }
   }else if(clip.drop){
-   const target=c.map(project(...point(...clip.drop))).map(v=>v/pen);
-   const [x,y]=target,r=6.9*c.zoom/pen+20;
+   const target=lens.screen(...project(...point(...clip.drop)),2.5*dropHeightScale).map(v=>v/pen);
+   const [x,y]=target,r=6.9*waterUnit()*c.zoom/pen+20;
    // Approach the bead from the open side, away from the recorded racer.
    const [px,py]=coords[clip.winner];
    const dx=px>x?-1:1,dy=py>y?-1:1;
@@ -2036,7 +2787,7 @@ initSound();
    pencil.fillText(clip.from+'  →  '+(clip.from+1),0,10)
   }else if(clip.kind==='pass'){
    const [x,y]=coords[clip.winner];
-   const radius=Math.cbrt(frame.racers[clip.winner].volume)*c.zoom/pen+23;
+   const radius=lens.radius(frame.racers[clip.winner])/pen+23;
    circle(x,y,radius,radius,q);
    const d=down()?(x<width*.55?1:-1):(y<height*.53?1:-1);
    if(down())arrow(x+d*(radius+6),y,115*d,-80,q2);
@@ -2044,7 +2795,7 @@ initSound();
   }else{
    const ids=clip.tie?[0,1]:[clip.winner];
    for(const i of ids){
-    const [x,y]=coords[i],r=Math.cbrt(frame.racers[i].volume)*c.zoom/pen+28;
+    const [x,y]=coords[i],r=lens.radius(frame.racers[i])/pen+28;
     circle(x,y,r,r*.93,q);
     if(down())arrow(x,y-r-7,92,-106,q2);
     else arrow(x+r+6,y-10,158,-52,q2)
@@ -2053,7 +2804,7 @@ initSound();
   pencil.restore()
  }
  function paint(){
-  const c=camera();
+  const c=lens.replay(clip,age,holdAt,reduced.matches);
   // Sharp at the current screen's backing resolution up to a 4K frame.
   // The marker is its own transparent canvas above the WebGL surface.
   const dpr=Math.min(Math.max(1,devicePixelRatio),Math.sqrt(8294400/(innerWidth*innerHeight)),maxGlassSide/Math.max(innerWidth,innerHeight));
@@ -2064,30 +2815,23 @@ initSound();
   const f=frameAt(clip,time);
   if(glassKey!==key||gl.canvas.width!==rw||gl.canvas.height!==rh||time<lastFilmTime){
    review.width=rw;review.height=rh;
-   setGlassView(c,rw,rh,f.elapsed);
+   setGlassView(rw,rh);
    pencil.setTransform(rw/W,0,0,rh/H,0,0);
    glassKey=key;lastFilmTime=-Infinity;lastPose=null
   }
   const settleTime=f.state==='done'?clamp(.21-(time-f.elapsed),0,.21):0;
-  if(lastPose!==f||lastSettle!==settleTime){
-   if(lastPose)for(const g of grains)if(g.cleared&&g.collectedAt>lastPose.elapsed&&g.collectedAt<=f.elapsed){
-    const [x,y]=project(g.x,g.y),r=Math.ceil(g.r*Math.max(1,g.stretch))+1;
-    base.fillRect(Math.floor(x)-r,Math.floor(y)-r,2*r+1,2*r+1)
-   }
-   paintWater({...f,settle:settleTime});
+  if(lastPose!==f||lastSettle!==settleTime||!hold){
+   glass3D.draw({...f,settle:settleTime},c);
    lastPose=f;lastSettle=settleTime
   }
   lastFilmTime=time;
   pencil.clearRect(0,0,W,H);
   pencil.save();
-  const border=down()?H-(H-seal-c.y)*c.zoom:(seal-c.x)*c.zoom;
-  if(border>0){
-   if(down()){pencil.translate(0,H);pencil.rotate(-Math.PI/2)}
-   const span=down()?W:H;
-   pencil.fillStyle='#081523';pencil.fillRect(0,0,border,span);
-   pencil.fillStyle='#eef3f9';
-   for(let i=0;i<span;i+=38)pencil.fillRect(border-5,i,5,18)
-  }
+  lens.sealTransform(pencil);
+  const span=down()?W:H;
+  pencil.fillStyle='#081523';pencil.fillRect(-W,-H,W+seal,span+2*H);
+  pencil.fillStyle='#eef3f9';
+  for(let i=-H;i<span+H;i+=38)pencil.fillRect(seal-4,i,4,18);
   pencil.restore();
   mark(c,age);
   $('filmTime').textContent='00:'+f.elapsed.toFixed(2).padStart(5,'0');

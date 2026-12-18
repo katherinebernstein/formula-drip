@@ -68,7 +68,9 @@ def player_html(*, broadcast=True, web=False):
     bank, music = soundtrack(web)
     html = html.replace('<script src="../output/audio/race-bank.js"></script>',
                         '<script>' + bank + '</script>')
-    for script in ('race-audio.js', 'weather.js', 'rivals.js', 'race.js'):
+    for script in ('race-audio.js', 'weather.js', 'rivals.js', 'glass/lens.js',
+                   'glass/scene.js', 'glass/drops.js', 'glass/renderer.js', 'glass/tags.js',
+                   'glass/trim.js', 'race.js'):
         tag = f'<script src="{script}"></script>'
         assert html.count(tag) == 1, script
         html = html.replace(tag, '<script>' + (TOOLS / script).read_text() + '</script>')

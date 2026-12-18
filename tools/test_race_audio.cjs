@@ -9,11 +9,24 @@ const {chromium}=require('playwright'),{pathToFileURL}=require('node:url'),a=req
   const url=pathToFileURL('output/Formula Drip.html').href;
   await p.context().setOffline(true); await p.goto(url);await p.waitForFunction(()=>loaded);
   console.log('ready',await p.evaluate(()=>[Object.keys(audio.buffers).length,$('glass').getBoundingClientRect().height]));
-  const fits=()=>p.evaluate(()=>['glass','ink'].every(id=>{
+  const fits=()=>p.evaluate(()=>['glass','ink','trim'].every(id=>{
    const c=$(id),r=c.getBoundingClientRect();
    return r.x===0&&r.y===0&&r.width===innerWidth&&r.height===innerHeight&&
     Math.abs(c.width/c.height-innerWidth/innerHeight)<.005
   })&&$('score').getBoundingClientRect().right<=innerWidth&&document.body.scrollHeight===innerHeight);
+  // Check the whole course, including its first and last pixels at the seal.
+  const clearPane=()=>p.evaluate(()=>{
+   const c=$('trim'),trim=c.getContext('2d');
+   const rect=trim.getImageData(0,0,c.width,c.height).data;
+   const [x,y]=project(51,down()?36:35);
+   const x0=Math.floor(x*c.width/W),x1=Math.ceil((x+1344*scaleX)*c.width/W);
+   const y0=Math.floor(y*c.height/H),y1=Math.ceil((y+668*scaleY)*c.height/H);
+   if(!rect[3]||x0>=x1||y0>=y1)return false;
+   for(let j=y0;j<y1;j++)for(let i=x0;i<x1;i++){
+    if(rect[(j*c.width+i)*4+3])return false
+   }
+   return true
+  });
   a.ok(await fits());
   await p.keyboard.press('f');await p.waitForFunction(()=>document.fullscreenElement===document.documentElement);
   await p.click('#fullscreen');await p.waitForFunction(()=>!document.fullscreenElement);
@@ -31,7 +44,7 @@ const {chromium}=require('playwright'),{pathToFileURL}=require('node:url'),a=req
   for(const [width,height] of [[1920,1080],[1024,768],[390,844],[844,390],[1280,765]]){
    await p.setViewportSize({width,height});
    await p.waitForFunction(()=>Math.abs(W/H-innerWidth/innerHeight)<.005);
-   a.ok(await fits());a.equal(await p.evaluate(()=>JSON.stringify(racers)),frozen)
+   a.ok(await fits());a.ok(await clearPane());a.equal(await p.evaluate(()=>JSON.stringify(racers)),frozen)
   }
   console.log('full glass at five sizes, race positions and trails preserved');
   await p.waitForTimeout(300); a.deepEqual(await p.evaluate(()=>[elapsed,audio.ctx.currentTime]),paused);
@@ -44,6 +57,7 @@ const {chromium}=require('playwright'),{pathToFileURL}=require('node:url'),a=req
   await p.click('#options');
   console.log('changes',await p.evaluate(()=>audio.levels));await p.click('[data-mode="down"]');
   await p.click('#go');await p.waitForFunction(()=>elapsed>.3);a.ok(await p.evaluate(()=>audio.parked&&['intro','parked'].includes(lastCall)));
+  a.ok(await clearPane());
   await p.click('#pause');await p.click('#reset');await p.click('#options');await p.click('[data-mode="left"]');await p.click('#go');await p.waitForFunction(()=>elapsed>.2);a.equal(await p.evaluate(()=>audio.ctx.state),'running');
   await p.click('#pause');await p.click('#reset');await p.reload();await p.waitForFunction(()=>loaded);a.equal(await p.evaluate(()=>audio.levels.cabin),.62);
   console.log('saved volume, reset, replay, route switch, mute, pause checks passed');
@@ -120,13 +134,21 @@ const {chromium}=require('playwright'),{pathToFileURL}=require('node:url'),a=req
    reset(42,'44');
    const field=JSON.stringify(beads),spot=grains[37].x;
    go();for(let i=0;i<8*120;i++)tick(1/120);
-   const swept=grains.filter(g=>g.cleared);
+   for(let i=0;i<20;i++)lens.animate(performance.now()+i*80);
    fitPane();draw();
-   const surface=base.getImageData(0,0,W,H).data;
-   const clean=swept.every(g=>{
-    const [x,y]=project(g.x,g.y);
-    return surface[4*(Math.floor(y)*W+Math.floor(x))]===0
-   });
+   // Isolate the swept grains on the same 3D pane. They should only
+   // change the rendered image when restored to their pre-race state.
+   const original=grains,swept=grains.filter(g=>g.cleared);
+   const capture=items=>{
+    grains=items;
+    glass3D.draw({racers:[],beads:[],elapsed,travel,braking,state,settle},lens.current);
+    const pixels=new Uint8Array(W*H*4);
+    gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+    return pixels
+   };
+   const bare=capture([]),collected=capture(swept),before=capture(swept.map(g=>({...g,cleared:false})));
+   grains=original;
+   const clean=bare.every((v,i)=>v===collected[i])&&bare.some((v,i)=>v!==before[i]);
    reset(42,'44');
    const stable=JSON.stringify(beads)===field&&grains[37].x===spot;
    return {speakers,decoded,cases,cycles,draws,stable,clean,cleared:swept.length,

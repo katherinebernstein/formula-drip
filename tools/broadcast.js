@@ -215,21 +215,7 @@
   }
   waitId=requestAnimationFrame(wait)
  }
- function camera(){
-  const pts=clip.still.racers.map(p=>project(...point(p.s,p.l)));
-  const both=clip.merge||clip.kind==='pass'||clip.tie;
-  const focus=both?pts[0].map((v,i)=>(v+pts[1][i])/2):pts[clip.winner].slice();
-  if(clip.drop){
-   const target=project(...point(...clip.drop));
-   for(let i=0;i<2;i++)focus[i]=target[i]*.75+focus[i]*.25
-  }
-  let zoom=clamp(Math.min(W,H)/245,1.55,3.95);
-  if(both)zoom=Math.min(zoom,Math.max(1,W*.68/(Math.abs(pts[0][0]-pts[1][0])+38)),
-    Math.max(1,H*.52/(Math.abs(pts[0][1]-pts[1][1])+38)));
-  const w=W/zoom,h=H/zoom;
-  const x=clamp(focus[0]-w*.51,0,W-w),y=clamp(focus[1]-h*.48,0,H-h);
-  return {x,y,w,h,zoom,map:([u,v])=>[(u-x)*zoom,(v-y)*zoom]}
- }
+
  function stroke(draw,progress,width=5){
   if(progress<=0)return;
   const pts=[];
@@ -256,7 +242,7 @@
   const q=fraction(now,holdAt,holdAt+.88),q2=fraction(now,holdAt+.81,holdAt+1.7);
   if(q===0||now>clip.release)return;
   const frame=clip.still;
-  const xy=frame.racers.map(p=>c.map(project(...point(p.s,p.l))));
+  const xy=frame.racers.map(p=>lens.onDrop(p));
   const pen=clamp(Math.min(W,H)/825,.77,1.55);
   pencil.save();pencil.globalAlpha=1-fraction(now,clip.release-.27,clip.release);
   pencil.shadowBlur=4;pencil.shadowColor='#020e177d';pencil.shadowOffsetY=3;
@@ -265,7 +251,8 @@
   const width=W/pen,height=H/pen;
   if(clip.merge){
    const [a,b]=coords,x=(a[0]+b[0])/2,y=(a[1]+b[1])/2;
-   const rx=Math.max(75,Math.abs(a[0]-b[0])/2+67),ry=Math.max(80,Math.abs(a[1]-b[1])/2+66);
+   const margin=Math.max(66,Math.max(...frame.racers.map(p=>lens.radius(p)))/pen+27);
+   const rx=Math.max(75,Math.abs(a[0]-b[0])/2+margin),ry=Math.max(80,Math.abs(a[1]-b[1])/2+margin);
    circle(x,y,rx,ry,q);
    // Callouts use the last separate water totals, even when the winning
    // meter is already at seven on the live scoreboard.
@@ -284,7 +271,7 @@
     if(!q2)continue;
     pencil.save();pencil.globalAlpha*=q2;
     const angle=Math.atan2(by-pt[1],bx-pt[0]);
-    const edge=12+Math.cbrt(frame.racers[i].volume)*c.zoom/pen;
+    const edge=12+lens.radius(frame.racers[i])/pen;
     const tx=pt[0]+edge*Math.cos(angle),ty=pt[1]+edge*Math.sin(angle);
     arrow(tx,ty,bx-tx,by-ty,q2);
     pencil.translate(bx,by);
@@ -298,8 +285,8 @@
     pencil.restore()
    }
   }else if(clip.drop){
-   const target=c.map(project(...point(...clip.drop))).map(v=>v/pen);
-   const [x,y]=target,r=6.9*c.zoom/pen+20;
+   const target=lens.screen(...project(...point(...clip.drop)),2.5*dropHeightScale).map(v=>v/pen);
+   const [x,y]=target,r=6.9*waterUnit()*c.zoom/pen+20;
    // Approach the bead from the open side, away from the recorded racer.
    const [px,py]=coords[clip.winner];
    const dx=px>x?-1:1,dy=py>y?-1:1;
@@ -318,7 +305,7 @@
    pencil.fillText(clip.from+'  →  '+(clip.from+1),0,10)
   }else if(clip.kind==='pass'){
    const [x,y]=coords[clip.winner];
-   const radius=Math.cbrt(frame.racers[clip.winner].volume)*c.zoom/pen+23;
+   const radius=lens.radius(frame.racers[clip.winner])/pen+23;
    circle(x,y,radius,radius,q);
    const d=down()?(x<width*.55?1:-1):(y<height*.53?1:-1);
    if(down())arrow(x+d*(radius+6),y,115*d,-80,q2);
@@ -326,7 +313,7 @@
   }else{
    const ids=clip.tie?[0,1]:[clip.winner];
    for(const i of ids){
-    const [x,y]=coords[i],r=Math.cbrt(frame.racers[i].volume)*c.zoom/pen+28;
+    const [x,y]=coords[i],r=lens.radius(frame.racers[i])/pen+28;
     circle(x,y,r,r*.93,q);
     if(down())arrow(x,y-r-7,92,-106,q2);
     else arrow(x+r+6,y-10,158,-52,q2)
@@ -335,7 +322,7 @@
   pencil.restore()
  }
  function paint(){
-  const c=camera();
+  const c=lens.replay(clip,age,holdAt,reduced.matches);
   // Sharp at the current screen's backing resolution up to a 4K frame.
   // The marker is its own transparent canvas above the WebGL surface.
   const dpr=Math.min(Math.max(1,devicePixelRatio),Math.sqrt(8294400/(innerWidth*innerHeight)),maxGlassSide/Math.max(innerWidth,innerHeight));
@@ -346,30 +333,23 @@
   const f=frameAt(clip,time);
   if(glassKey!==key||gl.canvas.width!==rw||gl.canvas.height!==rh||time<lastFilmTime){
    review.width=rw;review.height=rh;
-   setGlassView(c,rw,rh,f.elapsed);
+   setGlassView(rw,rh);
    pencil.setTransform(rw/W,0,0,rh/H,0,0);
    glassKey=key;lastFilmTime=-Infinity;lastPose=null
   }
   const settleTime=f.state==='done'?clamp(.21-(time-f.elapsed),0,.21):0;
-  if(lastPose!==f||lastSettle!==settleTime){
-   if(lastPose)for(const g of grains)if(g.cleared&&g.collectedAt>lastPose.elapsed&&g.collectedAt<=f.elapsed){
-    const [x,y]=project(g.x,g.y),r=Math.ceil(g.r*Math.max(1,g.stretch))+1;
-    base.fillRect(Math.floor(x)-r,Math.floor(y)-r,2*r+1,2*r+1)
-   }
-   paintWater({...f,settle:settleTime});
+  if(lastPose!==f||lastSettle!==settleTime||!hold){
+   glass3D.draw({...f,settle:settleTime},c);
    lastPose=f;lastSettle=settleTime
   }
   lastFilmTime=time;
   pencil.clearRect(0,0,W,H);
   pencil.save();
-  const border=down()?H-(H-seal-c.y)*c.zoom:(seal-c.x)*c.zoom;
-  if(border>0){
-   if(down()){pencil.translate(0,H);pencil.rotate(-Math.PI/2)}
-   const span=down()?W:H;
-   pencil.fillStyle='#081523';pencil.fillRect(0,0,border,span);
-   pencil.fillStyle='#eef3f9';
-   for(let i=0;i<span;i+=38)pencil.fillRect(border-5,i,5,18)
-  }
+  lens.sealTransform(pencil);
+  const span=down()?W:H;
+  pencil.fillStyle='#081523';pencil.fillRect(-W,-H,W+seal,span+2*H);
+  pencil.fillStyle='#eef3f9';
+  for(let i=-H;i<span+H;i+=38)pencil.fillRect(seal-4,i,4,18);
   pencil.restore();
   mark(c,age);
   $('filmTime').textContent='00:'+f.elapsed.toFixed(2).padStart(5,'0');

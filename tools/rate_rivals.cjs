@@ -9,7 +9,7 @@ const race=read('race');
 const between=(a,b)=>race.slice(race.indexOf(a),race.indexOf(b,race.indexOf(a)));
 const model=[read('weather'),read('rivals'),between('let priorLeader','function say('),
 'let course,clung,contactAt,firstWater=0,window={},audio=null,result; function call(){} function direct(){} function finish(k){result=k}',
-between('function join(','function tick('),between('function raceStep(','// Replays pass').replace(/  const current=point[\s\S]*?(?=  for\(const b of beads\))/,'')].join('\n');
+between('function join(','function tick('),between('function raceStep(','function draw(').replace(/  const current=point[\s\S]*?(?=  for\(const b of beads\))/,'')].join('\n');
 const simulate=function(){
 const n=+process.argv[2]||500;
 for(mode of ['jam','left','down']){

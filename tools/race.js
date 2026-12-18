@@ -3,107 +3,9 @@ const $=id=>document.getElementById(id), tv=window.raceTV;
 const gl=$('glass').getContext('webgl2',{alpha:false,antialias:false}), ctx=$('ink').getContext('2d');
 let W=1440,H=740,tag=1,seal=51;
 if(!gl){$('error').hidden=false;throw Error('WebGL2 required')}
-function off(w=W,h=H){const el=document.createElement('canvas');el.width=w;el.height=h;return el.getContext('2d')}
-const wet=off(),base=off(),sky=off(2400,740);
-let seed=72413;function rand(){seed=seed*16807%2147483647;return seed/2147483647}
-function scenery(){
- const g=sky.createLinearGradient(0,0,0,740);
- [ [0,'#b3c7d7'],[.33,'#dde8ed'],[.58,'#91a5ac'],[.85,'#465c63'],[1,'#293a43'] ].forEach(([s,c])=>g.addColorStop(s,c));
- sky.fillStyle=g;sky.fillRect(0,0,2400,740);
- sky.filter='blur(30px)';
- for(let i=0;i<80;i++){
-   let x=rand()*2400,h=100+rand()*270;
-   sky.fillStyle=['#38545a88','#536a6faa','#30494999','#566c6888'][i%4];
-   const treeWidth=42+rand()*125;for(let dx of [-2400,0,2400]){
-    sky.beginPath();sky.ellipse(x+dx,505,treeWidth,h,.1,0,7);sky.fill()
-   }
- }
- sky.filter='blur(12px)';sky.fillStyle='#b0b9bf95';sky.fillRect(-100,558,2600,35);
- sky.fillStyle='#162b34b0';sky.fillRect(-100,607,2600,12);
- for(let x=0;x<2400;x+=480)sky.fillRect(x+180,589,24,120);
- sky.filter='blur(21px)';
- for(let i=0;i<15;i++){sky.fillStyle=i%4?'#ffedc659':'#ffa07340';sky.beginPath();sky.arc(90+2200*rand(),380+155*rand(),10+rand()*24,0,7);sky.fill()}
- sky.filter='none'
-}
-scenery();
-const program=gl.createProgram();
-function shader(kind,code){
- const s=gl.createShader(kind);gl.shaderSource(s,'#version 300 es\n'+code);gl.compileShader(s);
- if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));gl.attachShader(program,s)
-}
-shader(gl.VERTEX_SHADER,`out vec2 uv;
-void main(){vec2 p=vec2(gl_VertexID==1 ? 2.:0.,gl_VertexID==2 ? 2.:0.);uv=vec2(p.x,1.-p.y);gl_Position=vec4(p*2.-1.,0.,1.);}`)
-shader(gl.FRAGMENT_SHADER,`precision highp float;
-in vec2 uv;out vec4 color;uniform sampler2D film,road;uniform float travel,brake;
-uniform vec4 cameraRect;
-uniform float opticalScale;
-vec3 world(vec2 p){
- vec2 size=vec2(textureSize(film,0));
- float aspect=size.x/size.y;
- vec3 b=texture(road,vec2(p.x*aspect*(740./2400.)+travel,clamp(p.y,.01,.99))).rgb;
- vec2 q=(p-vec2(.235,.623))*vec2(aspect,1.0);q.x=abs(q.x)-.11;
- b+=brake*vec3(.8,.08,.022)*(exp(-dot(q,q)*340.)+.34*exp(-dot(q,q)*66.));return b;
-}
-void main(){
- vec2 pixel=1./vec2(textureSize(film,0));
- vec2 scene=cameraRect.xy+uv*cameraRect.zw;
- float stride=max(1.,opticalScale*.49);
- vec2 u=vec2(pixel.x*stride,0.),v=vec2(0.,pixel.y*stride);
- float h=texture(film,uv).r;
- float dx=texture(film,uv+u).r-texture(film,uv-u).r;
- float dy=texture(film,uv+v).r-texture(film,uv-v).r;
- vec2 m=vec2(dx,dy)*(7.4*opticalScale/stride);vec3 n=normalize(vec3(m,1.0));
- vec3 col=world(scene);
- if(h>.002){
-  vec3 lens=world(scene*.20+vec2(.42,.39)+n.xy*vec2(.58,.75));
-  float rim=smoothstep(.49,.95,length(n.xy));
-  lens*=1.-.69*rim;
-  lens+=.36*pow(max(dot(n,normalize(vec3(.38,-.64,.82))),0.),23.);
-  lens+=vec3(.71,.79,.78)*.48*pow(max(-n.y,0.),4.);
-  col=mix(col,lens,smoothstep(.0,.035,h)*.98);
- }
- float grain=fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.32,78.71)))*43758.);
- color=vec4(col+(.5-grain)*.018,1.);
-}`);
-gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);
-function bind(i,name,img){
- const tex=gl.createTexture();gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,tex);
- gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
- gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,i?gl.REPEAT:gl.CLAMP_TO_EDGE);
- gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
- gl.uniform1i(gl.getUniformLocation(program,name),i);
- gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img.canvas)
-}
-bind(1,'road',sky);bind(0,'film',wet);
-const uTravel=gl.getUniformLocation(program,'travel'),uBrake=gl.getUniformLocation(program,'brake');
-const uRect=gl.getUniformLocation(program,'cameraRect'),uScale=gl.getUniformLocation(program,'opticalScale');
-gl.uniform4f(uRect,0,0,1,1);gl.uniform1f(uScale,1);
-const liveStops=[0,.28,.54,.73,.86,.96,1];
-const macroStops=Array.from({length:37},(_,i)=>Math.sin(i*Math.PI/72));
-let surfaceStops=liveStops;
-// Change the optical field of view before rasterizing the height map. The
-// rain is rebuilt from its original geometry at the new pixel density.
-function setGlassView(camera=null,width=W,height=H,at=Infinity){
- surfaceStops=camera?macroStops:liveStops;
- const {x,y,w,h}=camera||{x:0,y:0,w:W,h:H};
- for(const canvas of [gl.canvas,base.canvas,wet.canvas]){
-  if(canvas.width!==width)canvas.width=width;
-  if(canvas.height!==height)canvas.height=height;
- }
- gl.viewport(0,0,width,height);
- gl.uniform4f(uRect,x/W,y/H,w/W,h/H);gl.uniform1f(uScale,width/w);
- gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,width,height,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
- for(const layer of [base,wet])layer.setTransform(width/w,0,0,height/h,-x*width/w,-y*height/h);
- speckle(at)
-}
-function dome(c,x,y,r,angle=0,stretch=1){
- c.save();c.translate(x,y);c.rotate(angle);c.scale(stretch,1);
- const g=c.createRadialGradient(0,0,0,0,0,r);
- const k=Math.min(242,26+r*15);
- for(let t of surfaceStops)g.addColorStop(t,'rgb('+Math.round(k*(1-t*t)**.65)+',0,0)');
- c.fillStyle=g;c.fillRect(-r,-r,2*r,2*r);c.restore()
-}
-// Small droplets are real, removable objects. The static canvas is a cache.
+const lens=createLens(),glass3D=createGlassRenderer();
+
+// Small droplets are real, removable objects. The mesh uses their collection times during replays.
 // Positions live on the glass, so a change of viewport can't bring a drop back.
 let grains=[],nearby=new Map(),course;
 function makeGrains(key){
@@ -119,26 +21,17 @@ function makeGrains(key){
   nearby.get(tile).push(g)
  }
 }
-function speckle(at=Infinity){
- base.fillStyle='black';base.fillRect(0,0,W,H);
- for(const g of grains){
-  if(g.cleared&&g.collectedAt<=at)continue;
-  const [x,y]=project(g.x,g.y);
-  if(x>-6&&x<W+6&&y>-6&&y<H+6)dome(base,x,y,g.r,g.angle,g.stretch)
- }
-}
+
 // The specks join silently. Only the bigger pickup beads affect the meter.
 function sweep(p,x,y){
- const r=Math.cbrt(p.volume)*(1+p.pull*.1);
- const dx=(r+6)/scaleX,dy=(r+6)/scaleY;
+ const unit=waterUnit(),r=unit*Math.cbrt(p.volume)*(1+p.pull*.1);
+ const dx=(r+6*unit)/scaleX,dy=(r+6*unit)/scaleY;
  for(let j=Math.floor((y-dy)/48);j<=Math.floor((y+dy)/48);j++)
  for(let i=Math.floor((x-dx)/48);i<=Math.floor((x+dx)/48);i++){
   const tile=nearby.get(j*128+i);
   if(!tile)continue;
   for(const g of tile){
-   if(g.cleared||((x-g.x)*scaleX)**2+((y-g.y)*scaleY)**2>(r+g.r*Math.max(1,g.stretch))**2)continue;
-   const [u,v]=project(g.x,g.y),pad=Math.ceil(g.r*Math.max(1,g.stretch))+1;
-   base.fillRect(Math.floor(u)-pad,Math.floor(v)-pad,2*pad+1,2*pad+1);
+   if(g.cleared||((x-g.x)*scaleX)**2+((y-g.y)*scaleY)**2>(r+unit*g.r*Math.max(1,g.stretch))**2)continue;
    g.cleared=true;g.collectedAt=elapsed
   }
  }
@@ -148,25 +41,25 @@ function sweep(p,x,y){
 let scaleX=1,scaleY=1,offsetX=0,offsetY=0;
 function project(x,y){return [offsetX+x*scaleX,offsetY+y*scaleY]}
 function fitPane(){
- if(!tv){seal=down()?36:51;speckle();return}
+ if(!tv){seal=down()?36:51;spaceBeads();return}
  const {width,height}=$('glass').getBoundingClientRect();
  if(!width||!height)return;
- const density=Math.min(2.4,Math.sqrt(1420000/(width*height)),3584/Math.max(width,height));
+ const density=Math.min(2.4,Math.sqrt(2800000/(width*height)),3584/Math.max(width,height));
  const wide=Math.round(width*density),tall=Math.round(height*density);
  if(W!==wide||H!==tall){
   W=wide;H=tall;
-  for(const c of [$('glass'),$('ink'),base.canvas,wet.canvas]){c.width=W;c.height=H}
+  for(const c of [$('glass'),$('ink')]){c.width=W;c.height=H}
   gl.viewport(0,0,W,H);
-  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,wet.canvas);
  }
  tag=clamp(Math.min(width/1330,height/690),.74,1.3)*density;
  seal=Math.round(clamp(width*.025,18,46)*density);
  const pad=tv.margins(down());
  const left=down()?pad.side*density:seal,right=pad.side*density;
  const top=pad.top*density,bottom=down()?seal:pad.bottom*density;
+ fitTrim(width,height,pad,seal/density);
  scaleX=(W-left-right)/1344;scaleY=(H-top-bottom)/668;
  offsetX=left-51*scaleX;offsetY=top-(down()?36:35)*scaleY;
- speckle()
+ spaceBeads()
 }
 let priorLeader,settle=0,mode='jam',state,t,elapsed,travel,racers,beads,pressed=new Set(),last=0,bank=0,records={},said=new Set(),braking=0;
 const down=()=>mode==='down',clamp=(v,a,b)=>Math.max(a,Math.min(v,b));
@@ -319,7 +212,7 @@ function direct(a,d,w,jam,step){
 }
 function reset(key,fixedRival){
  // A fixed matchup is used by offline exports and regression tests only.
- practice=!!entry(fixedRival);
+ lens.reset();practice=!!entry(fixedRival);
  opponent=practice?entry(fixedRival):drawRival();
  if(!Number.isInteger(key))key=newSeed();
  audio?.stop();until=0;lastCall=currentTake='';contactAt=-1;clung=false;numberSpoken=0;
@@ -471,71 +364,27 @@ function raceStep(step){
  if(elapsed>=55)return finish('void',false);
  direct(a,d,w,jam,step);
 }
-// Replays pass recorded frames through the same shader as live racing.
-function paintWater({racers,beads,elapsed,travel,braking,state,settle}){
- wet.save();wet.resetTransform();wet.drawImage(base.canvas,0,0);wet.restore();
- wet.globalCompositeOperation='lighter';
- for(let b of beads)if(!b.taken)dome(wet,...project(...point(b.s,b.l)),6.9,Math.sin(b.s),1.10);
- const now=elapsed+(state==='done'?.21-settle:0);
- // Paint every trail below every racer. Once a detached bead is swept
- // up it stays gone, even after the other racer has been absorbed.
- const bodies=racers.filter(p=>p.live).map(p=>{
-  const [x,y]=project(...point(p.s,p.l));return {p,x,y,r:Math.cbrt(p.volume)}
- });
- for(const owner of racers)for(const drop of owner.residue){
-  if(drop.gone)continue;
-  const [rx,ry,rr]=drop,[tx,ty]=project(rx,ry);
-  const cover=bodies.find(b=>(b.x-tx)**2+(b.y-ty)**2<(b.r+rr)**2);
-  if(cover){
-   if(cover.p!==owner||drop.detached)drop.gone=true;
-   continue
-  }
-  drop.detached=true;dome(wet,tx,ty,rr)
- }
- for(const {p,x,y,r} of bodies){
-  const angle=Math.atan2(p.vy*scaleY,p.vx*scaleX),speed=Math.hypot(p.vx,p.vy);
-  // During a hold stretch only the leading edge. As the head slips, the rear lags.
-  const moving=state==='done'?settle/.21:1;
-  const lag=r*.17*clamp(speed/66,0,1)*moving,reach=r*.10*p.pull*moving;
-  const b=p.join;
-  let rest=r;
-  if(b&&now-b.at<.16){
-   const f=1-(1-(now-b.at)/.16)**3;
-   const [bx,by]=project(b.x,b.y);
-   const xx=x+(bx-x)*(1-f),yy=y+(by-y)*(1-f);
-   rest=b.before+(r-b.before)*f;
-   dome(wet,xx,yy,b.r*(1-.87*f));
-   dome(wet,(x+xx)/2,(y+yy)/2,Math.min(rest,b.r)*.65*(1-f)+.01);
-  }
-  // A continuous surface, even if a pickup or a trail is underneath.
-  const cx=x+(reach-lag)*Math.cos(angle),cy=y+(reach-lag)*Math.sin(angle);
-  wet.save();wet.beginPath();wet.ellipse(cx,cy,rest+reach+lag,rest,angle,0,2*Math.PI);wet.clip();
-  wet.globalCompositeOperation='source-over';
-  dome(wet,cx,cy,rest,angle,1+(reach+lag)/rest);
-  wet.restore();
- }
- wet.globalCompositeOperation='source-over';
- gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,wet.canvas);
- gl.uniform1f(uTravel,travel);gl.uniform1f(uBrake,braking);gl.drawArrays(gl.TRIANGLES,0,3);
-}
+
 function draw(){
  if(window.cupBroadcast?.reviewing){window.cupBroadcast.paint();return}
  const a=racers[0],w=pace(),jam=mode==='jam';
  for(const p of racers)if(p.live)sweep(p,...point(p.s,p.l));
- paintWater({racers,beads,elapsed,travel,braking,state,settle});
+ glass3D.draw({racers,beads,elapsed,travel,braking,state,settle});
  ctx.clearRect(0,0,W,H);
- ctx.save();if(down()){ctx.translate(0,H);ctx.rotate(-Math.PI/2)}
+ ctx.save();lens.sealTransform(ctx);
  const end=seal,span=down()?W:H;
- ctx.fillStyle='#0b1720';ctx.fillRect(0,0,end,span);
+ ctx.fillStyle='#0b1720';ctx.fillRect(-W-H,-W-H,end+W+H,span+2*(W+H));
  ctx.fillStyle='#4c606d';ctx.fillRect(end-6,0,2,span);
- for(let i=0;i<span;i+=22){ctx.fillStyle='#d2dde6';ctx.fillRect(end-2,i,2,10)}
+ for(let i=-22*Math.ceil((W+H)/22);i<span+W+H;i+=22){ctx.fillStyle='#d2dde6';ctx.fillRect(end-2,i,2,10)}
  ctx.translate(tv?(end-4)*.5:end-(down()?23:14),span*.5);
  ctx.rotate(down()?Math.PI/2:-Math.PI/2);ctx.fillStyle='#fff';ctx.textAlign='center';
  ctx.font='bold '+(tv?Math.min(15*tag,seal*.54):17)+'px monospace';
  if(tv)ctx.textBaseline='middle';
  ctx.fillText('F I N I S H',0,0);ctx.restore();
  for(const p of racers)if(p.live){
-  let [x,y]=project(...point(p.s,p.l)),me=p===a;
+  let [x,y]=lens.onDrop(p),me=p===a;
+  const radius=lens.radius(p);
+  if(x < 0 || x > W || y < 0 || y > H)continue;
   if(tv&&$('settings').open){
    const panel=$('settings').getBoundingClientRect();
    if((x+65*tag)*innerWidth/W>panel.left&&(y+58*tag)*innerHeight/H>panel.top&&
@@ -544,28 +393,17 @@ function draw(){
   let z=y<80*tag?1:-1;
   // On a short window the tags can collide before the drops do.
   const other=racers[me?1:0];
-  const near=tv?Math.abs(p.s-other.s)*3.36*scaleX<52*tag&&Math.abs(p.l-other.l)*3.04*scaleY<78*tag:
+  const near=lens.close?false:tv?Math.abs(p.s-other.s)*3.36*scaleX<52*tag&&Math.abs(p.l-other.l)*3.04*scaleY<78*tag:
    Math.abs(p.s-other.s)<17&&Math.abs(p.l-other.l)<32;
   if(!down()&&other.live&&near){
    z=p.l>other.l?1:-1;
    if(y<66*tag)z=1;if(y>H-64*tag)z=-1;
   }
   if(tv&&!down()&&p.l<27)z=1;
-  ctx.save();ctx.translate(x,y);ctx.scale(tag,tag);
-  if(me&&pressed.has('cling')){ctx.strokeStyle='white';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,22,0,Math.PI*2);ctx.stroke()}
   const side=down()||mode==='jam'&&w<.65&&x<W-85*tag;
-  if(side){
-   z=me?1:-1;
-   if(x<72*tag)z=1;if(x>W-72*tag)z=-1;
-   ctx.rotate(-Math.PI/2)
-  }
-  ctx.fillStyle=me?'#ffcf36':'#151b22';
-  ctx.beginPath();ctx.moveTo(-8,29*z);ctx.lineTo(0,20*z);ctx.lineTo(8,29*z);ctx.fill();
-  if(side){ctx.rotate(Math.PI/2);ctx.translate(48*z,0);z=0}
-  ctx.beginPath();ctx.roundRect(-19,43*z-13,38,26,1);ctx.fill();
-  ctx.fillStyle=me?'#0f2532':'#fff';ctx.font='bold 19px "DIN Alternate", Arial, sans-serif';ctx.textAlign='center';ctx.fillText(p.id,0,43*z+7);ctx.restore()
+  drawNumberTag(p,x,y,z,side,radius/tag)
  }
- const action=a.pin?'SILL':a.run?'STREAK':pressed.has('cling')?'CLING':'';
+ const action=a.pin?'SILL':a.run?'STREAK':pressed.has('cling')?'CLINGING':'';
  if(tv)tv.update(action);
  else $('water').textContent='08  '+a.m+'/7   '+action+(racers[1].live?'   ·   '+opponent.id+' '+opponent.name+'  '+racers[1].m+'/7':'');
  $('car').textContent=state==='done'?'Result':state==='paused'?'Paused':down()?'Parked ↓':jam&&t>=course.warning&&t<course.brake?'Brake lights':w===0?'Stopped ↓':w<1?(t<course.stop?'Braking':'Restart'):'Freeway ←';
@@ -574,6 +412,7 @@ function draw(){
  for(let id of ['low','high','cling'])$(id).classList.toggle('active',pressed.has(id))
 }
 function flow(now){
+ if(lens.animate(now)&&state!=='running'&&!window.cupBroadcast?.reviewing)draw();
  if(state==='running'){
   bank+=Math.min(.10,(now-last)*.001);
   while(bank>=1/120&&state==='running'){tick(1/120);bank-=1/120}
@@ -644,5 +483,5 @@ if(tv){
  const viewObserver=new ResizeObserver(()=>{fitPane();draw()});
  viewObserver.observe($('glass'))
 }
-reset();requestAnimationFrame(flow);
+lens.bind();reset();requestAnimationFrame(flow);
 initSound();

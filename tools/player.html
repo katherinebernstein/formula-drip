@@ -16,6 +16,9 @@
 body,main,canvas,.shade{position:fixed;inset:0;width:100%;height:100%;margin:0;overflow:hidden}
 body{user-select:none;-webkit-user-select:none;overscroll-behavior:none;touch-action:none}
 canvas{display:block;pointer-events:none}
+#trim{transition:opacity .18s}
+[data-macro] #trim,[data-replay] #trim{opacity:0}
+@media(prefers-reduced-motion:reduce){#trim{transition:none}}
 [hidden]{display:none!important}
 button,input{cursor:pointer;touch-action:manipulation}
 button{color:inherit;font:inherit;border:0;background:none;padding:0;-webkit-tap-highlight-color:transparent}
@@ -70,7 +73,7 @@ body:not([data-state=ready]) #scout{display:none}
 #courseName{border-left:1px solid #ffffff99;padding-left:13px;color:#e0e8ef}
 h1{font:700 clamp(45px,min(5.7vw,10.1vh),109px)/1.05 var(--sport);text-transform:uppercase;margin:9px 0 5px;letter-spacing:-.035em}
 h1 em{color:var(--gold);font-style:normal}
-#explain{margin:0;font-size:clamp(15px,1.25vw,20px);line-height:1.4;font-weight:520}
+#explain{margin:0;font-size:clamp(15px,1.25vw,20px);line-height:1.4;font-weight:520;text-wrap:balance}
 .row{margin-top:clamp(15px,3.3vh,33px);gap:clamp(18px,2.4vw,44px)}
 #go{display:flex;align-items:center;justify-content:center;gap:18px;min-width:clamp(160px,14vw,225px);padding:0 26px;height:clamp(48px,6.9vh,64px);font:700 clamp(18px,1.4vw,24px)/1 var(--sport);letter-spacing:.2px;color:var(--ink);text-transform:uppercase;background:var(--gold);margin-left:0;box-shadow:0 4px 10px #0a172944}
 #go:after{content:"";border:7px solid transparent;border-left:11px solid var(--ink);border-right:0}
@@ -209,6 +212,23 @@ input[type=checkbox]:checked:after{background:#141a20;margin-left:auto}
  #record{display:none}#captions{bottom:10px;font-size:13px;padding:6px 10px}
  .shade{background:linear-gradient(0deg,#020f1ce6,#05152690 25%,transparent 55%)}
 }
+/* Keep the title's contrast behind the copy, clear of the starting grid. */
+@media(min-width:701px) and (min-aspect-ratio:21/20){
+ [data-state=ready] .shade{
+  mask-image:linear-gradient(to right,#000 55%,#000d 61%,#0003 74%,#0001 84%),
+             linear-gradient(to top,#000,transparent 31%);
+ }
+}
+#lens{display:flex;align-items:center;justify-content:center;gap:9px;border-right:1px solid #415061;padding:0 14px 0 12px;width:auto;text-transform:uppercase;font:700 12px var(--sport);letter-spacing:1.1px}
+#lens svg{color:#ffcf36;width:20px}
+body[data-macro] main{cursor:grab}
+body[data-orbit] main{cursor:grabbing}
+[data-replay] main{cursor:auto}
+#lens:focus-visible{outline-offset:-3px}
+@media(max-width:1120px){body:not([data-state=ready]) #lens span{display:none}#lens{padding:0 11px}}
+@media(max-width:700px){#lens span{display:none}#lens{width:38px;padding:0}}
+@media(max-width:595px) and (min-width:561px){body:not([data-state=ready]) .controls{top:calc(var(--top) + 90px)}}
+@media(max-width:359px){[data-state=ready] #openAgain{font-size:10px;gap:5px;padding:0 7px}}
 </style>
 </head>
 <body data-state="ready">
@@ -216,6 +236,7 @@ input[type=checkbox]:checked:after{background:#141a20;margin-left:auto}
 <canvas id="glass" aria-label="Raindrops racing on a passenger window"></canvas>
 <canvas id="ink" aria-hidden="true"></canvas>
 <div class="shade"></div>
+<canvas id="trim" aria-hidden="true"></canvas>
 <section id="score" aria-label="Live score">
  <div class="ribbon"><b class="network">FDN</b><b id="feed">GRID</b><div id="car"></div><span id="time"></span><canvas id="clock" width="282" height="54" aria-hidden="true"></canvas></div>
  <div class="drivers" aria-label="Water counts">
@@ -226,6 +247,7 @@ input[type=checkbox]:checked:after{background:#141a20;margin-left:auto}
 </section>
 <div class="controls">
  <div id="raceKeys" role="group" aria-label="Race controls"></div>
+ <button id="lens" class="icon" type="button" aria-label="Toggle macro camera" title="Macro camera (C) · Drag the glass to look around" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h4l2-3h6l2 3h4a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="4.2"/></svg><span>Macro</span></button>
  <button class="icon" id="pause" title="Pause (P)" aria-label="Pause race"><svg viewBox="0 0 24 24" stroke-width="4"><path d="M8 5v14M16 5v14" style="stroke-width:4"/></svg></button>
  <button class="icon" id="sound" aria-label="Audio settings" aria-haspopup="dialog" aria-controls="settings" data-muted="false" title="Audio settings"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="on" d="M16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14"/><path class="off" d="m16 10 5 5m0-5-5 5"/></svg></button>
  <button class="icon" id="options" aria-label="Race settings" title="Race settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M3 7h3m4 0h11M3 17h11m4 0h3"/><circle cx="8" cy="7" r="2.5"/><circle cx="16" cy="17" r="2.5"/></svg></button>
@@ -474,6 +496,12 @@ window.raceTV={
 </script>
 <script src="weather.js"></script>
 <script src="rivals.js"></script>
+<script src="glass/lens.js"></script>
+<script src="glass/scene.js"></script>
+<script src="glass/drops.js"></script>
+<script src="glass/renderer.js"></script>
+<script src="glass/tags.js"></script>
+<script src="glass/trim.js"></script>
 <script src="race.js"></script>
 </body>
 </html>
