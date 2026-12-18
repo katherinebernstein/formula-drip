@@ -1,0 +1,31 @@
+# Local renders, previous editions, raw audio sessions and test captures
+/tmp/
+/output/*
+!/output/Play in Chrome.command
+/tools/broadcast.html
+.DS_Store
+__pycache__/
+*.pyc
+node_modules/
+.env
+.env.*
+
+# Development notes, early motion studies and audition tools
+/Broadcast and motion.html
+/Direction study.html
+/Live commentary.csv
+/Raindrop Racing.md
+/tools/booth.html
+/tools/build_book.py
+/tools/build_booth.py
+/tools/build_dialogue_review.py
+/tools/build_mix.py
+/tools/build_music.py
+/tools/build_openers.py
+/tools/drop-motion.js
+/tools/openers.html
+/tools/render_analysts.py
+/tools/render_auditions.py
+/tools/render_motion.cjs
+/tools/render_race_audio.cjs
+/tools/window-preview.js

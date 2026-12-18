@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Raindrop Racing · Rush Hour Cup</title>
+<style>
+*{box-sizing:border-box}
+:root{
+
+ --top:max(env(safe-area-inset-top),clamp(15px,3.2vh,38px));--side:max(5vw,env(safe-area-inset-left),34px);
+ --bottom:max(env(safe-area-inset-bottom),clamp(24px,6.4vh,88px));
+
+ color:white;background:#1b2e39;font:500 16px system-ui,sans-serif;
+}
+body,main,canvas,.shade{position:fixed;inset:0;width:100%;height:100%;margin:0;overflow:hidden}
+body{user-select:none;-webkit-user-select:none;overscroll-behavior:none;touch-action:none}
+canvas{display:block;pointer-events:none}
+[hidden]{display:none!important}
+button,input{cursor:pointer;touch-action:manipulation}
+button{color:inherit;font:inherit;border:0;background:none;padding:0;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible{outline:3px solid #83eeff;outline-offset:3px}
+svg{width:21px;height:21px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.shade{pointer-events:none;background:linear-gradient(0deg,rgba(3,15,25,.9),rgba(6,19,30,.62) 15%,transparent 44%);transition:opacity .27s}
+[data-state=running] .shade{opacity:0}
+/* Network score graphic. Fixed rows keep both water totals in the same place. */
+:root{--gold:#ffcf36;--ink:#10141a;--sport:'DIN Alternate','Arial Narrow','Helvetica Neue',Arial,sans-serif;
+ --readout:'SF Mono',Menlo,'Courier New',monospace;
+ --matrix:radial-gradient(circle at 1px 1px,#d5e5ee0b .8px,transparent 1px) 0 0/3px 3px}
+#score{position:absolute;top:var(--top);left:var(--side);width:348px;background:#0b0f13;color:#f9fafa;box-shadow:0 2px 9px #04111b45;text-transform:uppercase;font-family:var(--sport);font-variant-numeric:tabular-nums}
+.ribbon,.team,.controls,.row,#pads,.keys,.route,#captions,.masthead,.marks{display:flex;align-items:center}
+.ribbon{height:32px;background:var(--matrix),#090d11;position:relative;padding-right:10px;gap:10px}
+.network{display:flex;align-items:center;justify-content:center;height:100%;font:900 17px/1 'Arial Black','Helvetica Neue',Arial,sans-serif;letter-spacing:-1.25px;transform:skew(-9deg);gap:4px;padding-left:11px}
+.network:before{content:'';display:block;width:3px;height:14px;border-left:2px solid var(--gold);border-right:4px solid var(--gold);transform:skew(-12deg)}
+#feed{font:bold 10px/16px 'Helvetica Neue',Arial,sans-serif;letter-spacing:.9px;padding:0 5px;color:#f4f7fa;background:#3a434c}
+[data-state=running] #feed{background:#bf1b29}
+#car{color:#e0e5eb;font:700 12px/1 var(--sport);letter-spacing:.65px;white-space:nowrap}
+#time{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
+#clock,#panelClock{position:static;height:18px;width:94px;margin-left:auto}
+#panelClock{width:81px;height:16px}
+#panelClock+#close{margin-left:0}
+@media(max-width:399px){#panelClock{display:none}#panelClock+#close{margin-left:auto}}
+.team{--team:#dae2e9;height:34px;background:linear-gradient(100deg,#283039,#161c23 80%);border-top:1px solid #424951;border-left:4px solid var(--team);padding-right:13px}
+.team.home{--team:var(--gold)}
+.number{width:49px;color:var(--team);font:700 21px/1 var(--sport);text-align:center;border-right:1px solid #53606a}
+.identity{flex:1;padding-left:13px;font:700 16px/1 var(--sport);letter-spacing:.65px;white-space:nowrap}
+#status{font:700 10px/1 Arial,sans-serif;color:var(--gold);letter-spacing:.65px;margin-left:9px}
+.bar{display:block;width:82px;height:9px;position:relative;background:#46505b;isolation:isolate}
+.bar:before,.bar:after{content:'';position:absolute;inset:0}
+.bar:before{background:var(--team);width:var(--value)}
+.bar:after{background:repeating-linear-gradient(90deg,transparent 0 calc(100% / 7 - 2px),#171e26 0 calc(100% / 7))}
+.count{font:700 22px/1 var(--sport);text-align:right;min-width:51px;font-variant-numeric:tabular-nums}
+.count small{font:700 14px/1 var(--sport);margin-left:3px;color:#abb5bf;letter-spacing:1px}
+#scout{position:absolute;top:100%;left:0;right:0;background:#10151bea;padding:8px 12px;
+ color:#e0e5e8;font:500 13px/1.3 'Helvetica Neue',Arial,sans-serif;letter-spacing:.05px;
+ text-transform:none;border-top:1px solid #43505a}
+#scout:before{content:'SCOUTING';display:inline-block;font:700 10px/1 var(--sport);color:var(--gold);letter-spacing:.8px;margin-right:10px}
+body:not([data-state=ready]) #scout{display:none}
+.team.out{opacity:.64}
+.out .bar,.out small{display:none}
+.out .count{font-size:15px}
+.controls{position:absolute;right:max(2.7vw,env(safe-area-inset-right),16px);top:var(--top);gap:2px;background:#10151bed;border-radius:2px;box-shadow:0 2px 5px #08172921}
+.icon{width:43px;height:41px;display:grid;place-items:center;border-radius:2px}
+.icon:hover,.icon:focus-visible{background:#233e55;color:var(--gold)}
+.icon[aria-pressed=true] .off,.icon[aria-pressed=false] .on{display:none}
+#notice{position:absolute;right:3vw;top:calc(var(--top) + 50px);background:var(--ink);padding:9px;font-size:13px}
+#lower{position:absolute;left:var(--side);bottom:var(--bottom);max-width:calc(100% - var(--side) - 16px);text-shadow:0 2px 8px #08232d6b}
+.route{gap:13px;text-transform:uppercase;font-weight:800;font-size:clamp(11px,1vw,15px);letter-spacing:1.7px}
+.route:before{content:"";height:3px;width:31px;background:var(--gold)}
+#courseName{border-left:1px solid #ffffff99;padding-left:13px;color:#e0e8ef}
+h1{font:700 clamp(45px,min(5.7vw,10.1vh),109px)/1.05 var(--sport);text-transform:uppercase;margin:9px 0 5px;letter-spacing:-.035em}
+h1 em{color:var(--gold);font-style:normal}
+#explain{margin:0;font-size:clamp(15px,1.25vw,20px);line-height:1.4;font-weight:520}
+.row{margin-top:clamp(15px,3.3vh,33px);gap:clamp(18px,2.4vw,44px)}
+#go{display:flex;align-items:center;justify-content:center;gap:18px;min-width:clamp(160px,14vw,225px);padding:0 26px;height:clamp(48px,6.9vh,64px);font:700 clamp(18px,1.4vw,24px)/1 var(--sport);letter-spacing:.2px;color:var(--ink);text-transform:uppercase;background:var(--gold);margin-left:0;box-shadow:0 4px 10px #0a172944}
+#go:after{content:"";border:7px solid transparent;border-left:11px solid var(--ink);border-right:0}
+#go:hover{filter:brightness(1.1)}
+#go:disabled{cursor:wait;opacity:.8}
+.keys{gap:8px;color:#f7fbff;font-size:15px;font-weight:620}
+.keys+.keys{margin-left:-9px}
+kbd{font:700 13px/27px system-ui;padding:0 9px;min-width:31px;height:31px;border-radius:2px;text-align:center;background:#1324355e;border:1px solid #e5f4ff8c;border-bottom-width:3px}
+.keys:first-of-type kbd{font:700 18px/25px system-ui}
+.keys kbd+kbd{margin-left:-4px}
+#reset{border-bottom:1px solid #d2dfeb;font-size:15px;font-weight:650}
+#record{display:block;margin-top:12px;color:#e3ebf2}
+#record:empty{display:none}
+#captions{position:absolute;left:50%;bottom:max(4vh,env(safe-area-inset-bottom),16px);transform:translateX(-50%);width:max-content;max-width:82vw;background:#10151be8;border-left:4px solid var(--gold);padding:11px 20px 12px 15px;gap:14px;line-height:1.37;box-shadow:0 2px 6px #00182b1a;font-size:clamp(15px,1.23vw,20px)}
+#voice{font:700 1em/1 var(--sport);color:var(--gold);text-transform:uppercase;letter-spacing:.5px}
+#captions.above{bottom:auto;top:var(--caption-top)}
+#pads{position:absolute;bottom:max(14px,env(safe-area-inset-bottom));left:var(--side);right:max(4vw,env(safe-area-inset-right));gap:8px}
+#pads button{background:#0a2034bf;border:1px solid #ffffff80;border-radius:8px;min-width:65px;min-height:58px;touch-action:none;font:bold 25px system-ui}
+#pads #cling{margin-left:auto;min-width:96px;font:700 19px var(--sport);text-transform:uppercase}
+#pads button.active{color:var(--ink);background:var(--gold)}
+[data-pads=true] #captions:not(.above){bottom:calc(max(14px,env(safe-area-inset-bottom)) + 70px)}
+[data-pads=true] .keys,[data-pads=false] #pads,[data-state=running] #lower,body:not([data-state=running]) #pads,body:not([data-state=running]) #pause,[data-state=ready] #reset{display:none}
+/* The settings view uses the same network strip and readouts as the score. */
+dialog,#error{font:500 15px/1.35 'Helvetica Neue',Arial,sans-serif;color:#f5f7fa;background:#171d24;border:1px solid #53606c;padding:0;width:min(402px,94vw);max-height:calc(100dvh - var(--top) * 2);box-shadow:0 12px 36px #02070d66;touch-action:pan-y;overscroll-behavior:contain;overflow:auto}
+dialog{margin:0;position:fixed;inset:var(--top) max(2.7vw,env(safe-area-inset-right)) auto auto;scrollbar-color:#53606c #14191f;scrollbar-width:thin}
+dialog::backdrop{background:#07111958}
+#close{width:44px;height:44px;margin-left:auto}
+#close svg{width:19px;height:19px}
+.masthead{background:var(--matrix),#090c10;gap:16px;padding-left:9px;height:45px;border-bottom:1px solid #363e46}
+.masthead span{font:700 11px/1 'Helvetica Neue',Arial,sans-serif;color:#c2ccd5;letter-spacing:1.55px;text-transform:uppercase;border-left:1px solid #4f565e;padding-left:15px}
+.panel{padding:17px 21px 14px}
+h2,h3{margin:0;text-transform:uppercase}
+h2{font:700 29px/1 var(--sport);letter-spacing:.12px}
+h3{color:#bdc8d3;font:700 10.5px/1 'Helvetica Neue',Arial,sans-serif;letter-spacing:1.75px;display:flex;align-items:center;gap:10px;margin:21px 0 10px}
+h3:before{content:'';width:3px;height:11px;background:var(--gold)}
+h3:after{content:'';height:1px;background:#3c4752;flex:1}
+h3 span{order:4;color:#ced7e0;font-weight:500;font-size:12px;letter-spacing:0;text-transform:none}
+nav{display:grid;background:#10151a;gap:1px;border-block:1px solid #39434d}
+nav button{font:600 15px/1.2 'Helvetica Neue',Arial,sans-serif;display:flex;align-items:center;gap:11px;padding:0 13px;height:37px;text-align:left;color:#e2e8ee;background:linear-gradient(95deg,#29323c,#222a32);border-left:3px solid transparent}
+nav svg{height:17px;width:17px;color:#a5b1bd}
+nav button:hover{background:#36404b}
+nav button[aria-pressed=true]{background:linear-gradient(100deg,#3c454b,#2c353e);border-left-color:var(--gold);color:white}
+nav button[aria-pressed=true] svg{color:var(--gold)}
+nav button[aria-pressed=true]:after{content:'';margin-left:auto;width:12px;height:6px;border:solid var(--gold);border-width:0 0 2px 2px;transform:rotate(-45deg) translateY(-2px)}
+dialog p{font-size:13px;line-height:1.45;color:#bcc9d4;margin:10px 0}
+dialog label{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;font-weight:500;min-height:32px;cursor:pointer}
+#mix label{display:grid;grid-template-columns:78px minmax(0,1fr) 30px;gap:13px}
+#mix output{text-align:right;font:600 13px/1 var(--readout);color:#e6ebf0}
+input{margin:0;appearance:none;-webkit-appearance:none}
+input[type=range]{width:100%;height:24px;background:repeating-linear-gradient(90deg,transparent 0 6px,#171d24 6px 8px) left center/100% 8px no-repeat,linear-gradient(to right,var(--gold) var(--level),#46515a var(--level)) left center/100% 8px no-repeat}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:6px;height:16px;background:#fff;box-shadow:0 0 0 1px #101820}
+input[type=range]::-moz-range-thumb{width:6px;height:16px;background:#fff;border:1px solid #101820;border-radius:0}
+input[type=checkbox]{width:34px;height:18px;display:grid;align-items:center;padding:3px;background:#3a454e;border-radius:2px}
+input[type=checkbox]:after{content:'';width:12px;height:12px;background:#e1e8ef}
+input[type=checkbox]:checked{background:var(--gold)}
+input[type=checkbox]:checked:after{background:#141a20;margin-left:auto}
+.shortcuts{display:flex;justify-content:space-between;align-items:center;background:var(--matrix),#0c1015;padding:13px 20px;font-size:12px;color:#d8dee4}
+.shortcuts b{font:700 11px var(--readout);margin-right:6px;color:white;background:#28313a;border:1px solid #454e58;padding:2px 5px}
+#error{position:fixed;inset:0;margin:auto;height:fit-content;padding:20px}
+@media(max-height:700px){.panel{padding:12px 17px}.masthead{height:36px}h2{font-size:24px}h3{margin:14px 0 8px}nav button{height:33px}dialog label{min-height:28px}dialog p{margin:6px 0;font-size:12px}.shortcuts{padding:11px 16px}}
+@media(max-width:880px),(max-height:570px){
+ :root{--side:max(env(safe-area-inset-left),4.7vw,29px);--top:max(env(safe-area-inset-top),14px);--bottom:max(env(safe-area-inset-bottom),5vh)}
+ #scout{font-size:12px;padding:7px 9px}#scout:before{display:none}
+ #score{width:295px}.ribbon{gap:7px;height:27px;padding-right:8px}
+ .network{font-size:15px;padding-left:7px}.network:before{height:11px;width:2px}
+ #feed{font-size:9px;line-height:15px;padding:0 4px}
+ #car{font-size:10px;letter-spacing:.45px}#clock{width:83px;height:16px}
+ .team{height:28px;padding-right:10px}.number{font-size:18px;width:41px}.identity{padding-left:10px;font-size:14px}
+ .count{font-size:19px;min-width:43px}.count small{font-size:12px}.bar{width:68px;height:8px}
+ .icon{width:38px;height:38px}.icon svg{width:18px;height:18px}
+ .route{font-size:11px;letter-spacing:1px;gap:10px}
+ h1{font-size:clamp(32px,7vw,60px)}
+ .keys{font-size:13px}.row{gap:20px}
+ #captions{font-size:14px;padding:8px 12px;gap:9px}
+ #pads button{min-height:46px;min-width:54px}
+ [data-pads=true] #captions:not(.above){bottom:calc(max(14px,env(safe-area-inset-bottom)) + 55px)}
+}
+@media(max-width:560px){
+ #score{width:min(295px,88vw)}.controls{right:4vw;top:calc(var(--top) + 122px)}
+ #rivalName{font-size:13px;letter-spacing:.2px}
+ .route{flex-wrap:wrap}#courseName{min-width:0;flex:1}
+ #notice{top:calc(var(--top) + 166px)}
+ body:has(dialog[open]) #lower{visibility:hidden}
+ .panel{padding-inline:16px}
+ .shade{background:linear-gradient(0deg,#020f1cf0,#05152696 23%,transparent 47%)}
+ h1{font-size:9.4vw}.route{font-size:10px;letter-spacing:.8px}.route:before{width:15px}
+ #explain{font-size:14px}.row{flex-wrap:wrap;gap:14px}
+ #captions{max-width:86vw}
+ .keys+.keys{margin-left:0}
+}
+@media(max-height:560px){
+ :root{--top:max(env(safe-area-inset-top),10px);--bottom:max(env(safe-area-inset-bottom),18px)}
+ h1{font-size:clamp(26px,9vh,46px);margin:5px 0}
+ .route{font-size:10px}#explain{font-size:13px}.row{margin-top:10px}#go{height:38px;font-size:17px;min-width:130px;padding:0 17px}
+ #record{display:none}#captions{bottom:10px;font-size:13px;padding:6px 10px}
+ .shade{background:linear-gradient(0deg,#020f1ce6,#05152690 25%,transparent 55%)}
+}
+</style>
+</head>
+<body data-state="ready">
+<main aria-label="Raindrop Racing">
+<canvas id="glass" aria-label="Raindrops racing on a passenger window"></canvas>
+<canvas id="ink" aria-hidden="true"></canvas>
+<div class="shade"></div>
+<section id="score" aria-label="Live score">
+ <div class="ribbon"><b class="network">RRN</b><b id="feed">GRID</b><div id="car"></div><span id="time"></span><canvas id="clock" width="282" height="54" aria-hidden="true"></canvas></div>
+ <div class="drivers" aria-label="Water counts">
+  <div id="home" class="team home"><b class="number">08</b><div class="identity">You<span id="status"></span></div><i class="bar"></i><span class="count"><span id="eight">2</span><small>/ 7</small></span></div>
+  <div id="away" class="team"><b class="number" id="rivalNumber"></b><div class="identity" id="rivalName"></div><i class="bar"></i><span class="count"><span id="rivalWater"></span><small>/ 7</small></span></div>
+ </div>
+ <div id="scout"></div>
+</section>
+<div class="controls">
+ <button class="icon" id="pause" title="Pause (P)" aria-label="Pause race"><svg viewBox="0 0 24 24" stroke-width="4"><path d="M8 5v14M16 5v14" style="stroke-width:4"/></svg></button>
+ <button class="icon" id="sound" aria-label="Sound" aria-pressed="true" title="Mute (M)"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="on" d="M16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14"/><path class="off" d="m16 10 5 5m0-5-5 5"/></svg></button>
+ <button class="icon" id="options" aria-label="Race settings" title="Race settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M3 7h3m4 0h11M3 17h11m4 0h3"/><circle cx="8" cy="7" r="2.5"/><circle cx="16" cy="17" r="2.5"/></svg></button>
+ <button class="icon" id="fullscreen" aria-label="Full screen" aria-pressed="false" title="Enter full screen (F)"><svg viewBox="0 0 24 24"><path class="off" d="M4 10V4h6m4 0h6v6M4 14v6h6m4 0h6v-6"/><path class="on" d="M10 4v6H4m16 0h-6V4M4 14h6v6m4 0v-6h6"/></svg></button>
+</div>
+<div id="notice" role="status" hidden></div>
+<section id="lower">
+ <div class="route">Rush Hour Cup <span id="courseName"></span></div>
+ <h1 id="headline">Raindrop <em>Racing</em></h1>
+ <p id="explain"></p>
+ <div class="row">
+  <button id="go" disabled>Loading…</button>
+  <button id="reset">Reset</button>
+  <div class="keys"><kbd id="upKey">↑</kbd><kbd id="downKey">↓</kbd> Steer</div>
+  <div class="keys"><kbd>Space</kbd> Hold to cling</div>
+ </div>
+ <small id="record"></small>
+</section>
+<div id="captions" aria-live="polite" hidden><b id="voice">Grid</b><span id="call"></span></div>
+<div id="pads"><button id="low"></button><button id="high"></button><button id="cling">Cling</button></div>
+</main>
+<dialog id="settings" aria-labelledby="settings-title">
+ <div class="masthead">
+  <b class="network">RRN</b><span>Rush Hour Cup</span>
+  <canvas id="panelClock" width="282" height="54" aria-hidden="true"></canvas>
+  <button id="close" class="icon" aria-label="Close settings"><svg viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
+ </div>
+ <div class="panel">
+ <h2 id="settings-title">Race settings</h2>
+ <h3>Course</h3>
+ <nav aria-label="Course">
+  <button data-mode="jam" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M21 5H4l4-4M4 5l4 4m8-4v16l-5-5m5 5 5-5"/></svg>Freeway (stop-and-go traffic)</button>
+  <button data-mode="left" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M21 12H3l7-7m-7 7 7 7"/></svg>Freeway (no traffic)</button>
+  <button data-mode="down" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 3v18l-7-7m7 7 7-7"/></svg>Parked</button>
+ </nav>
+ <p id="try"></p>
+ <p>Collect water to grow. At 7/7 you get a burst of speed. If two drops of equal size touch, the one in front absorbs the other.</p>
+ <p id="courseWarning">Changing course resets the race.</p>
+ <h3>Audio <span>Frank Vale &amp; Len Moss</span></h3>
+ <div id="mix">
+  <label>Voices <input id="booth" type="range" min="0" max="100" value="92"><output for="booth">92</output></label>
+  <label>Cabin <input id="cabin" type="range" min="0" max="100" value="76"><output for="cabin">76</output></label>
+  <label>Drops <input id="drops" type="range" min="0" max="100" value="74"><output for="drops">74</output></label>
+ </div>
+ <h3>Display</h3>
+ <label>Captions <input id="cc" type="checkbox" role="switch" checked></label>
+ <label>Touch controls <input id="touch" type="checkbox" role="switch"></label>
+ </div>
+ <div class="shortcuts"><span><b>F</b>Full screen</span><span><b>P</b>Pause</span><span><b>M</b>Mute</span></div>
+</dialog>
+<div id="error" role="alert" hidden>This game needs WebGL 2. Enable hardware acceleration in your browser to race.</div>
+<script src="../output/audio/race-bank.js"></script>
+<script src="race-audio.js"></script>
+<script>
+'use strict';
+window.raceTV={
+ init(){
+  const settings=$('settings'),screen=$('fullscreen'),root=document.documentElement;
+  const isFull=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+  const reflect=()=>{
+   screen.setAttribute('aria-pressed',String(isFull()));
+   screen.title=isFull()?'Exit full screen (F)':'Enter full screen (F)'
+  };
+  screen.hidden=!(document.fullscreenEnabled||document.webkitFullscreenEnabled);
+  screen.onclick=async()=>{
+   try{
+    if(isFull())await (document.exitFullscreen||document.webkitExitFullscreen).call(document);
+    else await (root.requestFullscreen||root.webkitRequestFullscreen).call(root);
+    reflect()
+   }catch{
+    $('notice').textContent='Use your browser’s full screen command.';
+    $('notice').hidden=false;setTimeout(()=>$('notice').hidden=true,4000)
+   }
+  };
+  document.addEventListener('fullscreenchange',reflect);
+  document.addEventListener('webkitfullscreenchange',reflect);
+  $('pause').onclick=go;
+  let resume=false;
+  $('options').onclick=()=>{
+   resume=state==='running';
+   if(resume)go();
+   $('courseWarning').hidden=state!=='paused';
+   settings.showModal();
+   $('panelClock').getContext('2d').drawImage($('clock'),0,0);
+   draw()
+  };
+  $('close').onclick=()=>settings.close();
+  settings.addEventListener('click',e=>{
+   if(e.target!==settings)return;
+   const r=settings.getBoundingClientRect();
+   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)settings.close()
+  });
+  settings.addEventListener('close',()=>{
+   if(resume&&state==='paused'&&!document.hidden&&document.hasFocus())go();
+   resume=false;draw()
+  });
+  for(const button of modes)button.addEventListener('click',()=>settings.close());
+  $('touch').checked=matchMedia('(pointer:coarse)').matches;
+  document.body.dataset.pads=$('touch').checked;
+  $('touch').onchange=()=>{
+   document.body.dataset.pads=$('touch').checked;
+   fitPane();draw()
+  };
+  $('cc').onchange=()=>draw();
+  for(const input of document.querySelectorAll('#mix input')){
+   this.level(input)
+  }
+ },
+ key(e){
+  if($('settings').open)return true;
+  const btn={f:'fullscreen',m:'sound',p:'go'}[e.key.toLowerCase()];
+  if(btn){
+   e.preventDefault();if(!e.repeat&&!$(btn).hidden)$(btn).click();
+   return true
+  }
+  if(e.key==='Enter'&&!e.target.matches('button,input')){
+   if(!e.repeat)go();return true
+  }
+  return false
+ },
+ level(input){
+  input.style.setProperty('--level',input.value+'%');
+  input.nextElementSibling.value=input.value
+ },
+ clock(value){
+  // Physical seven-segment readout, with a dim unlit face.
+  if(value===this.shownTime)return;
+  this.shownTime=value;
+  const c=$('clock').getContext('2d');
+  c.clearRect(0,0,282,54);
+  const masks=[119,36,93,109,46,107,123,37,127,111];
+  const segments=[[4,1,24,5],[1,4,5,20],[26,4,5,20],[4,24.5,24,5],[1,30,5,20],[26,30,5,20],[4,48,24,5]];
+  let x=4;
+  for(const digit of value){
+   if(digit===':'||digit==='.'){
+    c.fillStyle='#fff3ce';c.fillRect(x+3,digit===':'?36:46,6,6);
+    if(digit===':')c.fillRect(x+3,12,6,6);
+    x+=18
+   }else{
+    for(let i=0;i<7;i++){
+     const [u,v,w,h]=segments[i];
+     c.fillStyle=masks[Number(digit)]&(1<<i)?'#fff3ce':'#23262a';
+     c.fillRect(x+u,v,w,h)
+    }
+    x+=40
+   }
+  }
+ },
+ sound(on){$('sound').title=on?'Mute (M)':'Unmute (M)'},
+ margins(vertical){
+  const width=innerWidth,height=innerHeight;
+  const scoreEnd=Math.max($('score').getBoundingClientRect().bottom,document.querySelector('.controls').getBoundingClientRect().bottom);
+  const top=Math.min(height*.29,scoreEnd+14);
+  document.body.style.setProperty('--caption-top',top+'px');
+  const bottom=Math.min(height*.29,Math.max(60,height*.045+48)+($('touch').checked?58:0));
+  const side=vertical?Math.min(width*.13,68):Math.min(62,Math.max(24,width*.037));
+  return {top,bottom,side}
+ },
+ reset(labels){
+  $('upKey').textContent=labels[0];$('downKey').textContent=labels[1];
+  $('courseName').textContent=document.querySelector('[data-mode="'+mode+'"]').textContent;
+  $('rivalNumber').textContent=opponent.id;
+  $('rivalName').textContent=opponent.name;
+  $('scout').textContent=down()?{
+   '01':'Holds the same line all the way down.',
+   '11':'Cuts in from the left.',
+   '12':'Makes a late move from the right.'
+  }[opponent.id]||opponent.scout:opponent.scout;
+  this.instruction='First to the '+(down()?'bottom':'left')+' seal wins. If you collide, the bigger drop absorbs the smaller one.';
+  $('explain').textContent=this.instruction
+ },
+ update(action=''){
+  if(document.body.dataset.state!==state){
+   document.body.dataset.state=state;
+   $('feed').textContent={running:'Live',paused:'Hold',done:'Final',ready:'Grid'}[state];
+   if(state==='ready')$('headline').innerHTML='Raindrop <em>Racing</em>';
+   if(state==='paused'){
+    $('headline').textContent='Race paused';
+    $('explain').textContent=this.instruction
+   }
+   if(state==='done'){
+    const results={win:'You win',winSolo:'You win',tie:'Dead heat',void:'No finish'};
+    $('headline').textContent=results[lastCall]||opponent.name+' wins';
+    $('explain').textContent=['eaten','evenLoss'].includes(lastCall)?
+     (lastCall==='eaten'?opponent.name+' was bigger at the merge.':'Same size. '+opponent.name+' was ahead at the merge.'):
+     lastCall==='void'?'Time ran out.':(elapsed.toFixed(2)+' seconds  ·  '+(down()?'Bottom seal':'Left seal'))
+   }
+  }
+  if($('status').textContent!==action)$('status').textContent=action;
+  for(const [i,id] of ['eight','rivalWater'].entries()){
+   const p=racers[i],counter=$(id),team=$(i?'away':'home');
+   const text=p.live?String(p.m):'Out';
+   if(counter.dataset.count!==text){
+    counter.dataset.count=counter.textContent=text;
+    team.style.setProperty('--value',(p.m*100/7)+'%');
+    team.classList.toggle('out',!p.live)
+   }
+  }
+  const caption=$('captions');
+  caption.hidden=!$('cc').checked||!lastCall||state==='paused'||state==='ready'||(state==='running'&&elapsed>until+.3);
+  caption.classList.toggle('above',state==='done'||(down()&&Math.max(...racers.map(p=>p.s))>225))
+ }
+};
+</script>
+<script src="weather.js"></script>
+<script src="rivals.js"></script>
+<script src="race.js"></script>
+</body>
+</html>
