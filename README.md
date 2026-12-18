@@ -10,9 +10,10 @@ Two drops race across a passenger window. Frank Vale and Len Moss call the actio
 
 Race to the left seal on the freeway or the bottom seal when parked. Collect small drops along the way. If the racers collide, the larger drop absorbs the smaller one. At equal size, the leader wins.
 
-- Steer with **↑ / ↓** on the freeway and **← / →** when parked.
+- Steer with **↑ / ↓** on the freeway and **← / →** when parked. You can also click and hold the on-screen keys.
 - Hold **Space** to cling. In traffic, cling to keep your height or let go to drop toward more water.
-- Use **P** to pause, **M** to mute and **F** for full screen. Touch controls are available in settings.
+- Open the speaker menu to choose your title theme and turn music and race audio on or off independently.
+- Use **P** to pause, **M** to mute all audio and **F** for full screen. Touch controls are available in race settings.
 
 Use a browser with WebGL 2. If the browser blocks the opening music, tap the glass to start it.
 

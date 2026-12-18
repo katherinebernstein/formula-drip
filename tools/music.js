@@ -5,7 +5,7 @@
  const cues=/* RRN_MUSIC */[];
  const mixer=audio;
  if(!mixer||!cues.length)return;
- const body=document.body,buttons=[...document.querySelectorAll('[data-theme]')];
+ const body=document.body,select=$('theme');
  const toggle=$('musicToggle'),slider=$('music'),key='rr-volume-music';
  let prefs;
  try{prefs=JSON.parse(localStorage.getItem(key))}catch{}
@@ -13,12 +13,11 @@
  // Keep user-selected songs by name and use the release theme on upgrade.
  const saved=cues.findIndex(c=>c.loop&&c.title===prefs?.song);
  let theme=saved>=0?saved:Math.max(0,cues.findIndex(c=>c.default));
- // Each offline launch starts with title music on. Stopping the current
- // opening is temporary. Keep the selected theme, mix and global mute.
- let enabled=true;
+ // Migrate an old global mute once. Music and race sound are independent from here on.
+ toggle.checked=prefs?.enabled??!!mixer.levels.master;
  if(Number.isFinite(prefs?.volume))slider.value=clamp(prefs.volume,0,100);
  function save(){
-  try{localStorage.setItem(key,JSON.stringify({song:cues[theme].title,volume:+slider.value}))}catch{}
+  try{localStorage.setItem(key,JSON.stringify({song:cues[theme].title,volume:+slider.value,enabled:toggle.checked}))}catch{}
  }
  const buffers=new Map(),outro=cues.length-1;
  let bus,active=null,requested=null,closed=false;
@@ -39,16 +38,9 @@
   return buffers.get(id)
  }
  function display(){
-  const playing=active?.id===theme&&mixer.ctx?.state==='running'&&!!mixer.levels.master&&+slider.value>0;
-  toggle.classList.toggle('playing',playing);
-  toggle.disabled=!mixer.levels.master||!+slider.value;
-  const waiting=enabled&&!toggle.disabled&&state==='ready'&&mixer.ctx?.state==='suspended';
-  $('themes').classList.toggle('waiting',waiting);
-  toggle.textContent=toggle.disabled?'Muted':playing?cues[theme].title:'Play music';
-  toggle.title=toggle.disabled?(!mixer.levels.master?'Unmute sound (M)':'Turn up Music in Race Settings'):
-      (playing?'Stop ':'Play ')+cues[theme].title;
-  toggle.setAttribute('aria-label',toggle.title);
-  buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(theme===i)))
+  const playing=active&&mixer.ctx?.state==='running'&&toggle.checked&&+slider.value>0&&!closed&&!document.hidden;
+  $('sound').dataset.playing=playing?cues[active.id].title:'';
+  $('sound').classList.toggle('waiting',toggle.checked&&+slider.value>0&&state==='ready'&&mixer.ctx?.state==='suspended')
  }
  function fadeOut(){
   if(!active)return;
@@ -87,8 +79,8 @@
  function sync(){
   const grid=state==='ready';
   const final=state==='done'&&!body.hasAttribute('data-review-due')&&!body.hasAttribute('data-replay');
-  const id=grid&&enabled?theme:final?outro:null;
-  const volume=(document.hidden||closed)?0:mixer.levels.master*slider.value/100;
+  const id=!toggle.checked?null:grid?theme:final?outro:null;
+  const volume=(document.hidden||closed||!toggle.checked)?0:slider.value/100;
   if(id!==requested?.id){
    requested=null;fadeOut()
   }
@@ -124,49 +116,40 @@
   })
  }
  function chooseTheme(id){
-  theme=id;enabled=true;save();sync()
+  theme=id;select.selectedIndex=theme;save();sync()
  }
  function init(){
   if(audio!==mixer)return;
-  document.querySelector('.controls').append($('themes'));
-  $('mix').append($('musicRow'));
-  $('themes').hidden=$('musicRow').hidden=false;
+  $('musicGroup').hidden=false;
+  cues.slice(0,outro).forEach((cue,i)=>select.add(new Option(cue.title,String(i))));
+  select.selectedIndex=theme;
+  select.onchange=()=>chooseTheme(select.selectedIndex);
   tv.level(slider);
   slider.oninput=()=>{tv.level(slider);save();sync()};
   slider.onchange=()=>slider.blur();
-  buttons.forEach((b,i)=>{
-   b.title=cues[i].title+' ('+(i+1)+')';
-   b.setAttribute('aria-label','Theme '+(i+1)+', '+cues[i].title);
-   b.onclick=()=>chooseTheme(i)
-  });
-  toggle.onclick=()=>{enabled=!toggle.classList.contains('playing');sync()};
+  toggle.onchange=()=>{
+   $('musicControls').disabled=!toggle.checked;
+   tv.sound();save();sync()
+  };
+  toggle.onchange();
   addEventListener('keydown',e=>{
-   if(e.ctrlKey||e.metaKey||e.altKey||e.repeat||$('settings').open||state!=='ready')return;
-   if(/^[1-9]$/.test(e.key)&&Number(e.key)<=buttons.length)chooseTheme(Number(e.key)-1);
-   if(e.key===' '&&e.target.closest('#themes')){
-    e.preventDefault();e.stopImmediatePropagation();e.target.click()
-   }
+   if(e.ctrlKey||e.metaKey||e.altKey||e.repeat||$('settings').open||state!=='ready'||!toggle.checked)return;
+   if(/^[1-9]$/.test(e.key)&&Number(e.key)<=outro)chooseTheme(Number(e.key)-1)
   },true);
   const observer=new MutationObserver(sync);
   observer.observe(body,{attributes:true,attributeFilter:['data-state','data-review-due','data-replay']});
-  observer.observe($('sound'),{attributes:true,attributeFilter:['aria-pressed']});
   document.addEventListener('visibilitychange',sync);
   addEventListener('focus',sync);
   addEventListener('pagehide',()=>{closed=true;sync()});
-  addEventListener('pageshow',()=>{closed=false;sync()});
-  sync()
+  addEventListener('pageshow',()=>{closed=false;sync()})
  }
- // Register immediately so a first tap during the commentary bank decode
- // counts too. Let the play button handle its own click to avoid toggling
- // the music back off when the context resumes between down and up.
+ // Let an ordinary first interaction start the theme if autoplay was blocked.
  function unlock(e){
-  if(state!=='ready'||!enabled||!mixer.levels.master||!+slider.value||audio!==mixer)return;
-  if(e.type!=='click'&&e.target.closest?.('button,input'))return;
+  if(state!=='ready'||!toggle.checked||!+slider.value||audio!==mixer)return;
+  if(e.type!=='click'&&e.target.closest?.('button,input,select'))return;
   if(!mixer.ctx||mixer.ctx.state==='suspended')mixer.unlock()
  }
  for(const event of ['pointerdown','touchend','click','keydown'])addEventListener(event,unlock);
  init();
- mixer.ready.catch(()=>{
-  enabled=false;fadeOut();$('themes').hidden=true
- });
+ mixer.ready.catch(()=>{toggle.checked=false;fadeOut()});
 })();

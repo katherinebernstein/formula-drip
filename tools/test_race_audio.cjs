@@ -36,9 +36,9 @@ const {chromium}=require('playwright'),{pathToFileURL}=require('node:url'),a=req
   console.log('full glass at five sizes, race positions and trails preserved');
   await p.waitForTimeout(300); a.deepEqual(await p.evaluate(()=>[elapsed,audio.ctx.currentTime]),paused);
   await p.click('#go');await p.waitForFunction(()=>level()>.01&&state==='running');
-  await p.click('#sound');await p.waitForTimeout(400);console.log('muted',await p.evaluate(()=>[level(),audio.levels.master]));a.ok(await p.evaluate(()=>level()<.0001));
-  await p.click('#sound');await p.waitForFunction(()=>level()>.02);
-  await p.click('#options');await p.waitForFunction(()=>state==='paused');
+  await p.click('#sound');await p.uncheck('#raceToggle');await p.click('#close');await p.waitForTimeout(400);console.log('muted',await p.evaluate(()=>[level(),audio.levels.master]));a.ok(await p.evaluate(()=>level()<.0001));
+  await p.click('#sound');await p.check('#raceToggle');await p.click('#close');await p.waitForFunction(()=>level()>.02);
+  await p.click('#sound');await p.waitForFunction(()=>state==='paused');
   await p.locator('#booth').fill('0');await p.locator('#cabin').fill('62');
   await p.click('#close');await p.waitForFunction(()=>state==='running');
   await p.click('#options');

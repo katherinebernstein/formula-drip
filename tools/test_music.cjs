@@ -12,8 +12,8 @@ async function checkShortcut(){
  try{
   const page=context.pages()[0];
   await page.waitForURL(url);
-  await page.waitForSelector('#musicToggle.playing',{timeout:8000});
-  assert.equal(await page.locator('#musicToggle').textContent(),'The Comeback');
+  await page.waitForSelector('#sound[data-playing="The Comeback"]',{timeout:8000});
+  assert.equal(await page.locator('#sound').getAttribute('data-playing'),'The Comeback');
   assert.ok(await page.evaluate(async()=>{
    const meter=audio.ctx.createAnalyser(),samples=new Float32Array(meter.fftSize);
    audio.musicBus.connect(meter);
@@ -34,7 +34,7 @@ async function check(allow){
   p.setDefaultTimeout(12000);
   const errors=[];p.on('pageerror',e=>errors.push(e.message.slice(0,180)));
   p.on('console',m=>{if(m.text().includes('Music unavailable'))errors.push(m.text().slice(0,120))});
-  const ready=async()=>p.waitForFunction(()=>loaded&&window.cupBroadcast&&$('themes')&&!$('themes').hidden);
+  const ready=async()=>p.waitForFunction(()=>loaded&&window.cupBroadcast&&!$('musicGroup').hidden);
   const meter=()=>p.evaluate(()=>{
    const analyser=audio.ctx.createAnalyser();
    audio.musicBus.connect(analyser);
@@ -43,7 +43,7 @@ async function check(allow){
   });
   const heard=()=>p.waitForFunction(()=>musicPeak()>.01);
   const quiet=async()=>{await p.waitForTimeout(325);assert.ok(await p.evaluate(()=>musicPeak()<.0001))};
-  const playing=()=>p.waitForSelector('#musicToggle.playing');
+  const playing=()=>p.waitForSelector('#sound[data-playing="The Comeback"]');
   await p.goto(pathToFileURL(allow?'output/Raindrop Racing.html':'tools/broadcast.html').href);
   await ready();
   if(!allow){
@@ -51,12 +51,12 @@ async function check(allow){
    const status=await p.evaluate(()=>audio.ctx.state);
    console.log('Before interaction with autoplay restricted',status);
    assert.equal(status,'suspended');
-   assert.ok(await p.locator('#themes.waiting').isVisible());
+   assert.ok(await p.locator('#sound.waiting').isVisible());
    await p.mouse.click(536,230);
    await playing();await meter();await heard();
-   assert.equal(await p.locator('#musicToggle').textContent(),'The Comeback');
-   assert.equal(await p.locator('#themes.waiting').count(),0);
-   await p.reload();await ready();await p.waitForSelector('#themes.waiting');
+   assert.equal(await p.locator('#sound').getAttribute('data-playing'),'The Comeback');
+   assert.equal(await p.locator('#sound.waiting').count(),0);
+   await p.reload();await ready();await p.waitForSelector('#sound.waiting');
    await meter();await p.click('#go');await quiet();
    assert.ok(await p.evaluate(()=>state==='running'&&audio.ctx.state==='running'));
    assert.deepEqual(errors,[]);
@@ -64,22 +64,33 @@ async function check(allow){
    return
   }
   await playing();await meter();await heard();
-  assert.equal(await p.locator('[data-theme="1"]').getAttribute('aria-pressed'),'true');
-  assert.equal(await p.locator('#musicToggle').textContent(),'The Comeback');
+  assert.equal(await p.locator('#theme').inputValue(),'1');
+  assert.ok(await p.locator('#musicToggle').isHidden());
   console.log('Default title music audible without input');
-  await p.click('#musicToggle');await quiet();
-  await p.reload();await ready();await playing();await meter();await heard();
-  await p.keyboard.press('1');await p.waitForFunction(()=>$('musicToggle').title.includes('Stop Championship Sunday'));await heard();
-  await p.keyboard.press('4');await p.waitForFunction(()=>$('musicToggle').title.includes('Stop Under the Lights'));await heard();
-  await p.click('[data-theme="2"]');await p.waitForFunction(()=>$('musicToggle').title.includes('Stop Sunday Matinee'));await heard();
-  await p.click('#options');await p.locator('#music').fill('0');await quiet();
-  await p.locator('#music').fill('45');await heard();await p.click('#close');
-  await p.click('#sound');await quiet();
+  await p.click('#sound');await p.uncheck('#musicToggle');await quiet();
+  assert.ok(await p.locator('#raceToggle').isChecked());
   await p.reload();await ready();
-  assert.ok(await p.evaluate(()=>!audio.musicBus&&$('music').value==='45'&&$('musicToggle').disabled&&!audio.levels.master&&document.querySelector('[data-theme="2"]').getAttribute('aria-pressed')==='true'));
-  await p.click('#sound');await playing();await meter();await heard();
-  await p.keyboard.press('2');await p.waitForFunction(()=>$('musicToggle').title.includes('Stop The Comeback'));await heard();
-  console.log('All themes, slider, saved mute, launch default and saved theme work');
+  assert.ok(await p.evaluate(()=>!audio.musicBus&&!$('musicToggle').checked&&!!audio.levels.master));
+  await p.click('#sound');await p.check('#musicToggle');await playing();await meter();await heard();
+  await p.uncheck('#raceToggle');await heard();
+  assert.ok(await p.locator('#booth').isDisabled());
+  await p.click('#close');await p.keyboard.press('m');await quiet();
+  await p.keyboard.press('m');await heard();
+  assert.equal(await p.evaluate(()=>audio.levels.master),0);
+  await p.keyboard.press('1');await p.waitForFunction(()=>$('sound').dataset.playing==='Championship Sunday');await heard();
+  await p.keyboard.press('4');await p.waitForFunction(()=>$('sound').dataset.playing==='Under the Lights');await heard();
+  await p.click('#sound');await p.selectOption('#theme','2');
+  await p.waitForFunction(()=>$('sound').dataset.playing==='Sunday Matinee');await heard();
+  await p.locator('#music').fill('0');await quiet();
+  await p.locator('#music').fill('45');await heard();await p.click('#close');
+  await p.reload();await ready();await meter();await heard();
+  assert.ok(await p.evaluate(()=>$('music').value==='45'&&$('musicToggle').checked&&!audio.levels.master&&$('theme').value==='2'));
+  await p.click('#sound');await p.check('#raceToggle');await p.click('#close');
+  await p.keyboard.press('2');await playing();await heard();
+  await p.keyboard.press('m');await quiet();await p.reload();await ready();
+  assert.ok(await p.evaluate(()=>!audio.musicBus&&!$('musicToggle').checked&&!audio.levels.master));
+  await p.keyboard.press('m');await playing();await meter();await heard();
+  console.log('All four themes, saved independent mute choices, volume and M passed');
   const ranks=await p.evaluate(()=>{
    const out={};
    for(mode of ['down','left','jam']){
@@ -106,6 +117,8 @@ async function check(allow){
   await quiet();await p.waitForFunction(()=>cupBroadcast.reviewing);await quiet();
   await p.waitForFunction(()=>!cupBroadcast.reviewing);await heard();
   console.log('Title fades out for live play, silent through replay, sign-off audible over results');
+  await p.click('#sound');await p.uncheck('#musicToggle');await quiet();
+  await p.check('#musicToggle');await heard();await p.click('#close');
   await p.click('#watch');await quiet();
   await p.click('#skipFilm');await heard();
   await p.click('#go');await playing();await heard();await p.click('#go');await quiet();

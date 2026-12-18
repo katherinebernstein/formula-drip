@@ -226,9 +226,11 @@ async function initSound(){
   function volume(k,n){
    audio.level(k,n);
    if(k==='master'){
-    $('sound').setAttribute('aria-pressed',String(!!n));
-    if(tv)tv.sound(!!n);
-    else $('sound').textContent=n?'Sound on':'Muted'
+    if(tv){
+     $('raceToggle').checked=!!n;
+     $('raceControls').disabled=!n;
+     tv.sound()
+    }else $('sound').textContent=n?'Sound on':'Muted'
    }else{
     const el=$(k);el.value=Math.round(n*100);
     tv?.level(el)
@@ -243,7 +245,9 @@ async function initSound(){
     $(k).onchange=()=>$(k).blur()
    }
   }
-  $('sound').onclick=()=>{volume('master',1-audio.levels.master);if(state==='running')audio.unlock()};
+  if(tv){
+   $('raceToggle').onchange=()=>volume('master',Number($('raceToggle').checked))
+  }else $('sound').onclick=()=>{volume('master',1-audio.levels.master);if(state==='running')audio.unlock()};
   await audio.ready;
  }catch(error){
   audio=null;console.warn('Playing with captions only.',error);
@@ -320,7 +324,7 @@ function reset(key,fixedRival){
  if(!Number.isInteger(key))key=newSeed();
  audio?.stop();until=0;lastCall=currentTake='';contactAt=-1;clung=false;numberSpoken=0;
  ahead=0;firstWater=-1;
- state='ready';priorLeader=opponent.id;settle=0;t=elapsed=travel=braking=bank=0;said.clear();pressed.clear();
+ state='ready';priorLeader=opponent.id;settle=0;t=elapsed=travel=braking=bank=0;said.clear();clearControls();
  course=conditions(key,mode==='jam');
  planRival(course);
  beads=rainLayout(course,mode==='jam');
@@ -339,7 +343,7 @@ function reset(key,fixedRival){
 function go(){
  if(!loaded)return;
  if(state==='done'){reset();if(window.cupBroadcast)return}
- if(state==='running'){state='paused';audio?.pause();pressed.clear();$('go').textContent='Resume';draw();return}
+ if(state==='running'){state='paused';audio?.pause();clearControls();$('go').textContent='Resume';draw();return}
  if(state==='ready'){
   startMatch();round++;audio?.start(mode,round);
   const named=!introduced.has(opponent.id)||choose()<.66;
@@ -353,7 +357,7 @@ function finish(key,won){
  if(['win','winSolo','lose','loseB','tie'].includes(key))audio?.effect('seal',down()?.5:0);
  audio?.end(lines[currentTake].length);
  if(won){records[mode]=Math.min(elapsed,records[mode]||99);$('record').textContent='Best   '+records[mode].toFixed(2)+' s'}
- pressed.clear()
+ clearControls()
 }
 function join(p,b,n){
  window.cupBroadcast?.contact(p,b);
@@ -585,22 +589,52 @@ for(let b of modes)b.onclick=()=>{
  mode=b.dataset.mode;for(let other of modes)other.setAttribute('aria-pressed',String(other===b));reset()
 };
 function key(k){if(k===' ')return 'cling';return (down()?{ArrowLeft:'low',ArrowRight:'high',a:'low',d:'high'}:{ArrowUp:'low',ArrowDown:'high',w:'low',s:'high'})[k]}
+// A finger, a mouse and a physical key may hold the same action together.
+const held=new Map();
+function clearControls(){held.clear();pressed.clear()}
+function holdControl(source,action){
+ held.set(source,{action,start:performance.now()});pressed.add(action)
+}
+function releaseControl(source,tap=false){
+ const input=held.get(source);
+ if(!input)return;
+ held.delete(source);
+ // Give even a click between animation frames a short, visible steering input.
+ const remaining=70-(performance.now()-input.start);
+ if(tap&&remaining>0){
+  const pulse=Symbol();held.set(pulse,input);
+  setTimeout(()=>releaseControl(pulse),remaining);
+  return
+ }
+ for(const other of held.values())if(other.action===input.action)return;
+ pressed.delete(input.action)
+}
 addEventListener('keydown',e=>{
  if(e.metaKey||e.ctrlKey||e.altKey)return;
  if(tv?.key(e))return;
  if(e.target.matches('input[type=range]')&&e.key!==' '&&e.key!=='Escape')return;
  if(e.key==='Escape'&&state==='running'){go();return}
- let k=key(e.key);
+ const focused=(e.key==='Enter'||e.key===' ')?e.target.dataset?.action:null;
+ const k=focused||key(e.key);
  if(!k)return;
  e.preventDefault();
- if(state==='running'&&!e.repeat)pressed.add(k);
+ if(state==='running'&&!e.repeat)holdControl(e.code||e.key,k);
  else if(k==='cling'&&!e.repeat)go()
 });
-addEventListener('keyup',e=>pressed.delete(key(e.key)));
+addEventListener('keyup',e=>releaseControl(e.code||e.key));
 addEventListener('blur',()=>{if(state==='running')go()});
-for(let id of ['low','high','cling']){
- let b=$(id);b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);if(state==='running')pressed.add(id)};
- b.onlostpointercapture=b.onpointercancel=b.onpointerup=()=>pressed.delete(id)
+for(const b of document.querySelectorAll('#pads button,[data-action]')){
+ const action=b.dataset.action||b.id;
+ b.onpointerdown=e=>{
+  if(state!=='running'||e.button!==0)return;
+  e.preventDefault();b.setPointerCapture(e.pointerId);holdControl(e.pointerId,action)
+ };
+ b.onpointerup=e=>releaseControl(e.pointerId,true);
+ b.onlostpointercapture=b.onpointercancel=e=>releaseControl(e.pointerId);
+ b.onclick=e=>{
+  if(e.detail!==0||state!=='running')return;
+  const source=Symbol();holdControl(source,action);releaseControl(source,true)
+ }
 }
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden&&state==='running')go()

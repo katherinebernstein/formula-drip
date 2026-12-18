@@ -62,7 +62,7 @@ body:not([data-state=ready]) #scout{display:none}
 .controls{position:absolute;right:max(2.7vw,env(safe-area-inset-right),16px);top:var(--top);gap:2px;background:#10151bed;border-radius:2px;box-shadow:0 2px 5px #08172921}
 .icon{width:43px;height:41px;display:grid;place-items:center;border-radius:2px}
 .icon:hover,.icon:focus-visible{background:#233e55;color:var(--gold)}
-.icon[aria-pressed=true] .off,.icon[aria-pressed=false] .on{display:none}
+.icon[aria-pressed=true] .off,.icon[aria-pressed=false] .on,#sound[data-muted=false] .off,#sound[data-muted=true] .on{display:none}
 #notice{position:absolute;right:3vw;top:calc(var(--top) + 50px);background:var(--ink);padding:9px;font-size:13px}
 #lower{position:absolute;left:var(--side);bottom:var(--bottom);max-width:calc(100% - var(--side) - 16px);text-shadow:0 2px 8px #08232d6b}
 .route{gap:13px;text-transform:uppercase;font-weight:800;font-size:clamp(11px,1vw,15px);letter-spacing:1.7px}
@@ -80,7 +80,13 @@ h1 em{color:var(--gold);font-style:normal}
 .keys+.keys{margin-left:-9px}
 kbd{font:700 13px/27px system-ui;padding:0 9px;min-width:31px;height:31px;border-radius:2px;text-align:center;background:#1324355e;border:1px solid #e5f4ff8c;border-bottom-width:3px}
 .keys:first-of-type kbd{font:700 18px/25px system-ui}
-.keys kbd+kbd{margin-left:-4px}
+.keys button{display:grid;position:relative;place-items:center}
+.keys button+button{margin-left:-4px}
+.keys button:disabled{cursor:default}
+#raceKeys button{pointer-events:auto;touch-action:none;-webkit-touch-callout:none}
+#raceKeys button:before{content:"";position:absolute;inset:-5px -1px}
+#raceKeys button:hover kbd{background:#ffffff25;border-color:#acbac7}
+#raceKeys button:active kbd{color:var(--gold)}
 /* Reuse the opening keycaps in the live toolbar, clear of the racing lines. */
 #raceKeys{display:none;align-items:center;gap:18px;white-space:nowrap;pointer-events:none;padding:0 14px}
 [data-state=running][data-pads=false] #raceKeys{display:flex}
@@ -138,7 +144,20 @@ nav button[aria-pressed=true] svg{color:var(--gold)}
 nav button[aria-pressed=true]:after{content:'';margin-left:auto;width:12px;height:6px;border:solid var(--gold);border-width:0 0 2px 2px;transform:rotate(-45deg) translateY(-2px)}
 dialog p{font-size:13px;line-height:1.45;color:#bcc9d4;margin:10px 0}
 dialog label{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;font-weight:500;min-height:32px;cursor:pointer}
-#mix label{display:grid;grid-template-columns:78px minmax(0,1fr) 30px;gap:13px}
+#mix{margin-top:18px}
+#mix .channel{min-height:37px;justify-content:flex-start;gap:10px;font:700 18px/1 var(--sport);text-transform:uppercase;letter-spacing:.55px}
+.channel:before{content:"";height:15px;width:3px;background:var(--gold)}
+.channel small{font:500 12px/1.2 'Helvetica Neue',Arial,sans-serif;text-transform:none;letter-spacing:0;color:#b7c3ce}
+.channel input{margin-left:auto;flex-shrink:0}
+#musicGroup{border-bottom:1px solid #3c4752;margin-bottom:12px;padding-bottom:12px}
+#mix fieldset{min-width:0;padding:0;margin:4px 0 0;border:none}
+#mix fieldset:disabled{opacity:.5}
+#mix fieldset:disabled *{cursor:default}
+#mix select{min-width:0;flex:1;appearance:none;padding:8px 26px 8px 10px;border:1px solid #56626d;border-radius:2px;
+ color:#f5f7fb;background:linear-gradient(45deg,transparent 50%,#ffcf36 50%) right 15px center/5px 5px no-repeat,linear-gradient(135deg,#ffcf36 50%,transparent 50%) right 10px center/5px 5px no-repeat,#28323d;
+ font:600 14px 'Helvetica Neue',Arial,sans-serif;cursor:pointer;color-scheme:dark}
+#mix .themeRow{margin:0 0 6px;display:grid;grid-template-columns:78px minmax(0,1fr);gap:13px}
+#mix .fader{display:grid;grid-template-columns:78px minmax(0,1fr) 30px;gap:13px}
 #mix output{text-align:right;font:600 13px/1 var(--readout);color:#e6ebf0}
 input{margin:0;appearance:none;-webkit-appearance:none}
 input[type=range]{width:100%;height:24px;background:repeating-linear-gradient(90deg,transparent 0 6px,#171d24 6px 8px) left center/100% 8px no-repeat,linear-gradient(to right,var(--gold) var(--level),#46515a var(--level)) left center/100% 8px no-repeat}
@@ -208,7 +227,7 @@ input[type=checkbox]:checked:after{background:#141a20;margin-left:auto}
 <div class="controls">
  <div id="raceKeys" role="group" aria-label="Race controls"></div>
  <button class="icon" id="pause" title="Pause (P)" aria-label="Pause race"><svg viewBox="0 0 24 24" stroke-width="4"><path d="M8 5v14M16 5v14" style="stroke-width:4"/></svg></button>
- <button class="icon" id="sound" aria-label="Sound" aria-pressed="true" title="Mute (M)"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="on" d="M16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14"/><path class="off" d="m16 10 5 5m0-5-5 5"/></svg></button>
+ <button class="icon" id="sound" aria-label="Audio settings" aria-haspopup="dialog" aria-controls="settings" data-muted="false" title="Audio settings"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="on" d="M16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14"/><path class="off" d="m16 10 5 5m0-5-5 5"/></svg></button>
  <button class="icon" id="options" aria-label="Race settings" title="Race settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M3 7h3m4 0h11M3 17h11m4 0h3"/><circle cx="8" cy="7" r="2.5"/><circle cx="16" cy="17" r="2.5"/></svg></button>
  <button class="icon" id="fullscreen" aria-label="Full screen" aria-pressed="false" title="Enter full screen (F)"><svg viewBox="0 0 24 24"><path class="off" d="M4 10V4h6m4 0h6v6M4 14v6h6m4 0h6v-6"/><path class="on" d="M10 4v6H4m16 0h-6V4M4 14h6v6m4 0v-6h6"/></svg></button>
 </div>
@@ -220,8 +239,8 @@ input[type=checkbox]:checked:after{background:#141a20;margin-left:auto}
  <div class="row">
   <button id="go" disabled>Loading…</button>
   <button id="reset">Reset</button>
-  <div class="keys"><kbd id="upKey">↑</kbd><kbd id="downKey">↓</kbd> Steer</div>
-  <div class="keys"><kbd id="clingKey">Space</kbd> Hold to cling</div>
+  <div class="keys"><button data-action="low" disabled><kbd id="upKey">↑</kbd></button><button data-action="high" disabled><kbd id="downKey">↓</kbd></button> Steer</div>
+  <div class="keys"><button data-action="cling" aria-label="Hold to cling" disabled><kbd id="clingKey">Space</kbd></button> Hold to cling</div>
  </div>
  <small id="record"></small>
 </section>
@@ -236,6 +255,7 @@ input[type=checkbox]:checked:after{background:#141a20;margin-left:auto}
  </div>
  <div class="panel">
  <h2 id="settings-title">Race settings</h2>
+ <div id="raceSettings">
  <h3>Course</h3>
  <nav aria-label="Course">
   <button data-mode="jam" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M21 5H4l4-4M4 5l4 4m8-4v16l-5-5m5 5 5-5"/></svg>Freeway (stop-and-go traffic)</button>
@@ -245,17 +265,27 @@ input[type=checkbox]:checked:after{background:#141a20;margin-left:auto}
  <p id="try"></p>
  <p>Collect water to grow. At 7/7 you get a burst of speed. If two drops of equal size touch, the one in front absorbs the other.</p>
  <p id="courseWarning">Changing course resets the race.</p>
- <h3>Audio <span>Frank Vale &amp; Len Moss</span></h3>
- <div id="mix">
-  <label>Voices <input id="booth" type="range" min="0" max="100" value="92"><output for="booth">92</output></label>
-  <label>Cabin <input id="cabin" type="range" min="0" max="100" value="76"><output for="cabin">76</output></label>
-  <label>Drops <input id="drops" type="range" min="0" max="100" value="74"><output for="drops">74</output></label>
- </div>
  <h3>Display</h3>
  <label>Captions <input id="cc" type="checkbox" role="switch" checked></label>
  <label>Touch controls <input id="touch" type="checkbox" role="switch"></label>
  </div>
- <div class="shortcuts"><span><b>F</b>Full screen</span><span><b>P</b>Pause</span><span><b>M</b>Mute</span></div>
+ <div id="mix" hidden>
+  <section id="musicGroup" hidden>
+   <label class="channel">Music <small>Title and results</small><input id="musicToggle" aria-label="Music" type="checkbox" role="switch" checked></label>
+   <fieldset id="musicControls" aria-label="Music settings">
+    <label class="themeRow">Title theme <select id="theme"></select></label>
+    <label class="fader">Volume <input id="music" aria-label="Music volume" type="range" min="0" max="100" value="55"><output for="music">55</output></label>
+   </fieldset>
+  </section>
+  <label class="channel">Race audio <small>Frank Vale &amp; Len Moss</small><input id="raceToggle" aria-label="Race audio" type="checkbox" role="switch" checked></label>
+  <fieldset id="raceControls" aria-label="Race audio settings">
+  <label class="fader">Voices <input id="booth" type="range" min="0" max="100" value="92"><output for="booth">92</output></label>
+  <label class="fader">Cabin <input id="cabin" type="range" min="0" max="100" value="76"><output for="cabin">76</output></label>
+  <label class="fader">Drops <input id="drops" type="range" min="0" max="100" value="74"><output for="drops">74</output></label>
+  </fieldset>
+ </div>
+ </div>
+ <div class="shortcuts"><span><b>F</b>Full screen</span><span><b>P</b>Pause</span><span><b>M</b>Mute all</span></div>
 </dialog>
 <div id="error" role="alert" hidden>This game needs WebGL 2. Enable hardware acceleration in your browser to race.</div>
 <script src="../output/audio/race-bank.js"></script>
@@ -265,6 +295,7 @@ input[type=checkbox]:checked:after{background:#141a20;margin-left:auto}
 window.raceTV={
  init(){
   this.keys=document.querySelectorAll('#lower .keys');
+  this.keyButtons=document.querySelectorAll('[data-action]');
   const settings=$('settings'),screen=$('fullscreen'),root=document.documentElement;
   const isFull=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
   const reflect=()=>{
@@ -286,14 +317,19 @@ window.raceTV={
   document.addEventListener('webkitfullscreenchange',reflect);
   $('pause').onclick=go;
   let resume=false;
-  $('options').onclick=()=>{
+  const openSettings=sound=>{
+   $('settings-title').textContent=sound?'Audio settings':'Race settings';
+   $('raceSettings').hidden=sound;
+   $('mix').hidden=!sound;
    resume=state==='running';
    if(resume)go();
    $('courseWarning').hidden=state!=='paused';
-   settings.showModal();
+   settings.showModal();settings.scrollTop=0;
    $('panelClock').getContext('2d').drawImage($('clock'),0,0);
    draw()
   };
+  $('options').onclick=()=>openSettings(false);
+  $('sound').onclick=()=>openSettings(true);
   $('close').onclick=()=>settings.close();
   settings.addEventListener('click',e=>{
    if(e.target!==settings)return;
@@ -312,13 +348,17 @@ window.raceTV={
    fitPane();draw()
   };
   $('cc').onchange=()=>draw();
-  for(const input of document.querySelectorAll('#mix input')){
+  for(const input of document.querySelectorAll('#mix input[type=range]')){
    this.level(input)
   }
  },
  key(e){
   if($('settings').open)return true;
-  const btn={f:'fullscreen',m:'sound',p:'go'}[e.key.toLowerCase()];
+  if(e.key.toLowerCase()==='m'&&!$('sound').hidden){
+   e.preventDefault();if(!e.repeat)this.muteAll();
+   return true
+  }
+  const btn={f:'fullscreen',p:'go'}[e.key.toLowerCase()];
   if(btn){
    e.preventDefault();if(!e.repeat&&!$(btn).hidden)$(btn).click();
    return true
@@ -356,7 +396,23 @@ window.raceTV={
    }
   }
  },
- sound(on){$('sound').title=on?'Mute (M)':'Unmute (M)'},
+ sound(){
+  const on=$('raceToggle').checked||(!$('musicGroup').hidden&&$('musicToggle').checked);
+  $('sound').dataset.muted=String(!on);
+  $('sound').title='Audio settings (M to '+(on?'mute all':'unmute')+')'
+ },
+ muteAll(){
+  const switches=[$('raceToggle')];
+  if(!$('musicGroup').hidden)switches.push($('musicToggle'));
+  const audible=switches.filter(el=>el.checked);
+  if(audible.length){
+   this.restoreMix=audible;
+   for(const el of audible)el.click()
+  }else{
+   for(const el of this.restoreMix||switches)el.click();
+   this.restoreMix=null
+  }
+ },
  margins(vertical){
   const width=innerWidth,height=innerHeight;
   const scoreEnd=Math.max($('score').getBoundingClientRect().bottom,document.querySelector('.controls').getBoundingClientRect().bottom);
@@ -368,6 +424,7 @@ window.raceTV={
  },
  reset(labels){
   $('upKey').textContent=labels[0];$('downKey').textContent=labels[1];
+  for(let i=0;i<2;i++)this.keyButtons[i].setAttribute('aria-label','Steer '+labels[2+i]);
   $('courseName').textContent=document.querySelector('[data-mode="'+mode+'"]').textContent;
   $('rivalNumber').textContent=opponent.id;
   $('rivalName').textContent=opponent.name;
@@ -384,6 +441,7 @@ window.raceTV={
    document.body.dataset.state=state;
    const keyRow=state==='running'?$('raceKeys'):document.querySelector('#lower .row');
    keyRow.append(...this.keys);
+   for(const button of this.keyButtons)button.disabled=state!=='running';
    $('feed').textContent={running:'Live',paused:'Hold',done:'Final',ready:'Grid'}[state];
    if(state==='ready')$('headline').innerHTML='Raindrop <em>Racing</em>';
    if(state==='paused'){

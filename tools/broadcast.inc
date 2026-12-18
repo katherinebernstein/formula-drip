@@ -47,29 +47,6 @@ body:is([data-state=done],[data-state=paused]) #away{height:40px}
 #blade{position:absolute;top:0;bottom:0;width:2.1%;background:linear-gradient(90deg,#d59426,#ffe586 55%,white);transform:skewX(-10deg);box-shadow:-7px 0 #fff,6px 0 #b68d31}
 #openAgain{width:auto;display:flex;gap:9px;padding:0 16px 0 12px;text-transform:uppercase;font:700 12px var(--sport);letter-spacing:1.25px;color:white;border-right:1px solid #415061}
 #openAgain svg{width:18px;height:18px;color:var(--gold)}
-body:not([data-state=ready]) #themes{display:none}
-#themes{position:absolute;top:calc(100% + 5px);right:0;width:100%;display:flex;align-items:stretch;
- background:var(--matrix),#0c141def;border-radius:2px;box-shadow:0 2px 5px #08172921}
-#themes button{height:37px;width:13.5%;border-left:1px solid #415061;font:700 16px var(--sport);color:#e3eaf0}
-#themes button:hover{background:#31445a}
-#themes button[aria-pressed=true]{background:linear-gradient(180deg,#ffdc68,#ffc527);color:#111922}
-#themes #musicToggle{display:flex;align-items:center;gap:6px;justify-content:center;flex:1;min-width:0;border-left:0;
- font:700 11px/1.1 var(--sport);letter-spacing:.35px;text-transform:uppercase;text-wrap:balance;color:#fff}
-#themes #musicToggle::before{flex-shrink:0}
-#themes.waiting #musicToggle{background:var(--gold);color:#08121e}
-#themes.waiting #musicToggle::before{border-left-color:#08121e}
-#themes.waiting::after{content:"Click the glass to start the music";position:absolute;right:0;top:calc(100% + 4px);width:100%;
- text-align:center;font:600 12px/2 var(--sport);letter-spacing:.2px;background:#0c141ded;color:white;pointer-events:none}
-@media(pointer:coarse){#themes.waiting::after{content:"Tap the glass to start the music"}}
-@media(max-height:530px){#themes.waiting::after{display:none}}
-#musicToggle::before{content:"";width:0;height:0;border:6px solid transparent;border-left:10px solid var(--gold);margin-right:-4px}
-#musicToggle.playing::before{width:4px;height:12px;border:0 solid var(--gold);border-inline-width:3px;margin-right:2px}
-#musicToggle:disabled{opacity:.62;cursor:default}
-[data-state=ready] #notice{top:calc(var(--top) + 90px)}
-@media(max-height:520px) and (min-width:700px){
- #themes{top:0;right:calc(100% + 6px)}
- #themes button{height:38px}
-}
 #lower #go{font:800 clamp(17px,2.9cqw,26px) 'Helvetica Neue',Arial,sans-serif;letter-spacing:-.03em;background:#ffd12f;border-left:5px solid #fff;min-width:clamp(168px,29cqw,274px);height:clamp(44px,7.7cqw,74px)}
 #lower .row{margin-top:clamp(16px,3cqw,33px)}
 #lower .keys{font:600 clamp(13px,2cqw,17px) 'Helvetica Neue',Arial,sans-serif}
@@ -136,14 +113,6 @@ body[data-replay] #captions{z-index:2;top:calc(var(--top) + 54px);bottom:auto;fo
  #analysisBar span{font-size:11px}
 }
 </style>
-<div id="themes" role="group" aria-label="Title music" hidden>
- <button id="musicToggle" type="button">Title music</button>
- <button type="button" data-theme="0">1</button>
- <button type="button" data-theme="1">2</button>
- <button type="button" data-theme="2">3</button>
- <button type="button" data-theme="3">4</button>
-</div>
-<label id="musicRow" hidden>Music <input id="music" type="range" min="0" max="100" value="55"><output for="music">55</output></label>
 <div id="marquee" role="heading" aria-level="1" aria-label="Raindrop Racing">
 <div class="take cup">
 <svg viewBox="0 0 740 150" aria-hidden="true">

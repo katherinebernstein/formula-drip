@@ -27,7 +27,7 @@
            "const report=x=>window.webkit.messageHandlers.test.postMessage(x);"
            "report('status: document started');"
            "function logState(){report('status: '+JSON.stringify({loaded:typeof loaded!=='undefined'&&loaded,"
-           "title:document.getElementById('musicToggle')?.title,hidden:document.hidden,focus:document.hasFocus(),"
+           "title:document.getElementById('sound')?.dataset.playing,hidden:document.hidden,focus:document.hasFocus(),"
            "context:audio?.ctx?.state,volume:audio?.levels,ready:!!window.cupBroadcast,hasBus:!!audio?.musicBus}));}"
            "addEventListener('load',logState);setInterval(logState,1700);"
            "addEventListener('error',e=>report('Error '+e.message));"
@@ -38,10 +38,10 @@
            " analyser.getFloatTimeDomainData(samples);"
            " const peak=Math.max(...samples.map(Math.abs));"
            " if(peak>.005&&++frames===5){clearInterval(timer);"
-           " report([document.getElementById('musicToggle').textContent,audio.ctx.state,state,"
+           " report([document.getElementById('sound').dataset.playing,audio.ctx.state,state,"
            "    navigator.userActivation?.hasBeenActive,peak,gl.drawingBufferWidth].join('|'))}"
            "},100);"
-           "setTimeout(()=>report('Timed out '+document.getElementById('musicToggle')?.title+' '+"
+           "setTimeout(()=>report('Timed out '+document.getElementById('sound')?.dataset.playing+' '+"
            " document.getElementById('go')?.textContent+' '+document.getElementById('mix')?.innerText),17000)"
            "})();";
         [config.userContentController addUserScript:[[WKUserScript alloc] initWithSource:check

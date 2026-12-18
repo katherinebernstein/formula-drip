@@ -16,8 +16,13 @@ const url=process.argv[2]||'http://127.0.0.1:8057/';
   assert.deepEqual(errors,[]);
   assert.ok(await page.evaluate(()=>audio&&Object.keys(audio.buffers).length===Object.keys(RaceBank.data).length&&!gl.isContextLost()));
   await page.mouse.click(690,240);
-  await page.waitForSelector('#musicToggle.playing');
-  assert.equal(await page.locator('#musicToggle').textContent(),'The Comeback');
+  await page.waitForSelector('#sound[data-playing="The Comeback"]');
+  assert.equal(await page.locator('#themes').count(),0);
+  assert.ok(await page.locator('#musicToggle').isHidden());
+  await page.click('#sound');
+  assert.ok(await page.locator('#musicToggle').isChecked()&&await page.locator('#raceToggle').isChecked());
+  assert.equal(await page.locator('#theme option').count(),4);
+  await page.keyboard.press('Escape');
   await page.evaluate(()=>{
    const meter=audio.ctx.createAnalyser(),signal=new Float32Array(meter.fftSize);
    audio.musicBus.connect(meter);
@@ -40,6 +45,23 @@ const url=process.argv[2]||'http://127.0.0.1:8057/';
    await page.keyboard.up(key);
    await page.waitForFunction(([id,normal])=>getComputedStyle($(id)).color===normal,[id,normal]);
   }
+  // Mouse presses share the steering state with physical keys. Capture
+  // must release when the pointer leaves the toolbar before mouse-up.
+  for(const action of ['low','high','cling']){
+   const b=await hint.locator('[data-action="'+action+'"]').boundingBox();
+   await page.mouse.move(b.x+b.width/2,b.y+b.height/2);await page.mouse.down();
+   await page.waitForFunction(id=>pressed.has(id)&&$(id).classList.contains('active'),action);
+   await page.mouse.move(570,350);
+   if(action==='low')await page.keyboard.down('ArrowUp');
+   await page.mouse.up();
+   if(action==='low'){
+    await page.waitForTimeout(120);
+    assert.ok(await page.evaluate(()=>pressed.has('low')));
+    await page.keyboard.up('ArrowUp')
+   }
+   await page.waitForFunction(()=>!pressed.size);
+  }
+  console.log('Independent audio controls, keyboard, pointer capture and overlapping holds passed');
   await page.evaluate(()=>{
    while(state==='running'){
     if(t>=course.stop&&t<course.restart)pressed.add('cling');else pressed.clear();
